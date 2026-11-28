@@ -3038,7 +3038,7 @@ test('ics writer: escaping, CRLF, UTC times, and folding at 75 bytes without spl
 
 test('calendar feed: link needs auth, token is the credential, rotation revokes, only Watching shows appear', async () => {
   const { setAiringFetcher } = await import('../src/lib/calendar.js');
-  const fetched = [];
+  const asked = [];
   setAiringFetcher(async (malIds, from, to) => {
     asked.push({ malIds, from, to });
     return malIds.map((id, i) => ({ mal_id: id, title: `Show ${id}`, duration: 24, episode: i + 3, airingAt: from + 86400 * (i + 1) }));
@@ -3233,7 +3233,7 @@ test('vibe search v2: the AI reader handles words the rules miss, and falls back
     episodes: 24, format: 'TV', status: 'FINISHED', startDate: { year: 1998 }, coverImage: {}, ...extra,
   });
   const calls = [];
-  const fetched = [];
+  const asked = [];
   setVibeSources({ vibe: async (filters) => { calls.push(filters); return [media(92501)]; }, like: async () => null });
   const empty = { genres: [], tags: [], excludeGenres: [], excludeTags: [], minEpisodes: null, maxEpisodes: null, formats: [], yearFrom: null, yearTo: null, status: null, like: null };
   let answer = { ...empty, genres: ['Sci-Fi'], tags: ['Space'], yearTo: 2005 };
@@ -3308,7 +3308,7 @@ test('taste match: genre profile, agreement on shared shows, weighting by overla
 
 test('taste match API: auth, not yourself, genres filled in once, null for short lists', async () => {
   const { setGenreLookup } = await import('../src/lib/favoriteGenres.js');
-  const fetched = [];
+  const asked = [];
   setGenreLookup(async (ids) => { asked.push(...ids); return new Map(ids.map((id) => [id, ['Fantasy']])); });
   try {
     const mkUser = async (malIds) => {
