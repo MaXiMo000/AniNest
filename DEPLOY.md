@@ -5,7 +5,7 @@ AniNest deploys to [Render](https://render.com) as a Blueprint (`render.yaml`) w
 
 | Service | Type | Plan |
 |---|---|---|
-| `aninest-backend` | Node web service (`backend/`) | **Starter** (always on; `render.yaml` must say `plan: starter`) |
+| `aninest-backend` | Node web service (`backend/`) | Free (sleeps after 15 idle minutes and takes about a minute to wake; must match `plan` in `render.yaml`) |
 | `aninest-frontend` | Static site (`frontend/dist`) | Free |
 | Database | Turso (SQLite-compatible) | Free tier |
 

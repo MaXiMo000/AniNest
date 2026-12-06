@@ -2,11 +2,10 @@ services:
   - name: aninest-backend
     type: web
     env: node
-    # Starter ($7/mo, 0.5 CPU, 512 MB): must match the plan set in the Render
-    # dashboard. While this said `free`, every Blueprint sync tried to switch
-    # the service back down to Free and failed against the paid plan. Starter
-    # also never spins down, so there is no cold-start delay.
-    plan: starter
+    # Free: sleeps after 15 idle minutes and takes about a minute to wake.
+    # Must match the instance type set in the Render dashboard, or Blueprint
+    # syncs fail. Data lives in Turso, so nothing is lost when it sleeps.
+    plan: free
     rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
