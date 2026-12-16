@@ -45,7 +45,7 @@ const malIdOf = (raw) => {
 
 async function view(malId, userId) {
   const [source, rows] = await Promise.all([
-    cached(`continuation:source:${malId}`, DAY_MS, () => sourceOf(malId)).catch((err) => {
+    cached(`continuation:source:${malId}`, DAY_MS, () => sourceOf(malId), { stale: true }).catch((err) => {
       logger.warn({ err, malId }, 'continuation: source lookup failed');
       return null;
     }),

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../lib/db.js';
+import { upstreamFetch } from '../lib/upstream.js';
 import { requireAuth } from '../middleware/session.js';
 import { getDailyChallenge } from '../lib/dailyChallenge.js';
 import { GAMES } from '../lib/games.js';
@@ -220,7 +221,7 @@ gamesRouter.get('/rounds/:runId/cover', asyncRoute(async (req, res) => {
   if (url.protocol !== 'https:' || !COVER_HOSTS.has(url.hostname)) return res.status(404).end();
   let hit = coverCache.get(url.href);
   if (!hit) {
-    const upstream = await fetch(url.href);
+    const upstream = await upstreamFetch(url.href);
     const type = upstream.headers.get('content-type') || '';
     if (!upstream.ok || !type.startsWith('image/')) return res.status(404).end();
     const body = Buffer.from(await upstream.arrayBuffer());

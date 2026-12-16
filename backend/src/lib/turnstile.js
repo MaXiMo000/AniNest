@@ -9,6 +9,7 @@
 // https://dash.cloudflare.com/?to=/:account/turnstile
 
 import { logger } from './logger.js';
+import { upstreamFetch } from './upstream.js';
 
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
@@ -21,7 +22,7 @@ export async function verifyTurnstile(token, remoteIp) {
   if (!token) return false;
 
   try {
-    const res = await fetch(VERIFY_URL, {
+    const res = await upstreamFetch(VERIFY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ secret: process.env.TURNSTILE_SECRET_KEY, response: token, remoteip: remoteIp }),

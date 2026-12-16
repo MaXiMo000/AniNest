@@ -1,4 +1,5 @@
 import { logger } from './logger.js';
+import { upstreamFetch } from './upstream.js';
 
 // Public-domain books read inside AniNest. The catalog record comes from
 // Gutendex and the text from gutenberg.org; only books Gutendex marks as out
@@ -15,9 +16,9 @@ const CACHE_BOOKS = 6;           // parsed books kept in memory; at most ~60 MB
 const META_TIMEOUT_MS = 6000;    // Gutendex sometimes hangs; gutenberg.org is tried next
 const TEXT_TIMEOUT_MS = 25000;
 
-const realFetch = (url, ms = TEXT_TIMEOUT_MS) => fetch(url, {
+const realFetch = (url, ms = TEXT_TIMEOUT_MS) => upstreamFetch(url, {
   headers: { 'User-Agent': 'AniNest/1.0 (+https://github.com/MaXiMo000/AniNest)' },
-  signal: AbortSignal.timeout(ms),
+  timeoutMs: ms,
 });
 let fetcher = realFetch;
 // Test hook: the suite never calls Gutendex or gutenberg.org.

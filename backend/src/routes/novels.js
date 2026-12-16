@@ -4,6 +4,7 @@ import { db } from '../lib/db.js';
 import { requireAuth } from '../middleware/session.js';
 import { cached } from '../lib/cache.js';
 import { persistentCached } from '../lib/persistentCache.js';
+import { upstreamFetch } from '../lib/upstream.js';
 import { anilistNovelSearch, anilistNovelById } from '../lib/anilist.js';
 import { GENRE_NAMES } from '../lib/vibeParser.js';
 import { httpUrl } from './favorites.js';
@@ -27,10 +28,12 @@ const idOf = (raw) => {
   return Number.isInteger(id) && id > 0 && id < 1e9 ? id : null;
 };
 
-let sources = { search: anilistNovelSearch, byId: anilistNovelById, gutendex: (url) => fetch(url, { signal: AbortSignal.timeout(15000) }), librivox: (url) => fetch(url, { signal: AbortSignal.timeout(15000) }) };
+const slowFetch = (url) => upstreamFetch(url, { timeoutMs: 15000 });
+const LIVE_SOURCES = { search: anilistNovelSearch, byId: anilistNovelById, gutendex: slowFetch, librivox: slowFetch };
+let sources = LIVE_SOURCES;
 // Test hook: the suite never calls AniList or Gutendex.
 export function setNovelSources(s) {
-  sources = s ? { ...sources, ...s } : { search: anilistNovelSearch, byId: anilistNovelById, gutendex: (url) => fetch(url, { signal: AbortSignal.timeout(15000) }), librivox: (url) => fetch(url, { signal: AbortSignal.timeout(15000) }) };
+  sources = s ? { ...sources, ...s } : LIVE_SOURCES;
 }
 
 const SORTS = { popular: 'POPULARITY_DESC', score: 'SCORE_DESC', trending: 'TRENDING_DESC', newest: 'START_DATE_DESC' };
@@ -43,7 +46,7 @@ novelsRouter.get('/search', asyncRoute(async (req, res) => {
   const status = STATUSES[req.query.status] || '';
   const sort = SORTS[req.query.sort] || SORTS.popular;
   const key = `novels:search:${q.toLowerCase()}:${genre}:${status}:${sort}:${page}`;
-  res.json(await cached(key, 10 * 60 * 1000, () => sources.search({ q, genre, status, sort, page })));
+  res.json(await cached(key, 10 * 60 * 1000, () => sources.search({ q, genre, status, sort, page }), { stale: true }));
 }));
 
 novelsRouter.get('/genres', (_req, res) => res.json({ data: GENRE_NAMES }));
@@ -94,7 +97,7 @@ novelsRouter.get('/classics', asyncRoute(async (req, res) => {
         return { ...entry, readUrl: entry.sourceUrl };
       }).filter((b) => Number.isInteger(b.id) && b.readable),
     };
-  });
+  }, { stale: true });
   res.json(data);
 }));
 
@@ -206,7 +209,7 @@ novelsRouter.get('/classics/:id/audio', asyncRoute(async (req, res) => {
       .filter((s) => ARCHIVE_AUDIO.test(s.url));
     if (!sections.length) return null;
     return { librivoxUrl: match.url_librivox, totalTime: match.totaltime || null, sections };
-  });
+  }, { stale: true });
   res.set('Cache-Control', 'public, max-age=86400');
   res.json({ data });
 }));

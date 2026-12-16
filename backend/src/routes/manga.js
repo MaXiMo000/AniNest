@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as mangadex from '../lib/mangadex.js';
+import { upstreamFetch } from '../lib/upstream.js';
 
 export const mangaRouter = Router();
 
@@ -55,7 +56,7 @@ mangaRouter.get('/cover/:id/:file', asyncRoute(async (req, res) => {
   const key = `${id}/${file}`;
   let buf = coverCache.get(key);
   if (!buf) {
-    const upstream = await fetch(`https://uploads.mangadex.org/covers/${id}/${file}.512.jpg`, {
+    const upstream = await upstreamFetch(`https://uploads.mangadex.org/covers/${id}/${file}.512.jpg`, {
       headers: { 'User-Agent': 'AniNest/1.0 (+https://aninest-frontend.onrender.com)' },
     });
     const type = upstream.headers.get('content-type') || '';

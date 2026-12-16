@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { logger } from './logger.js';
+import { upstreamFetch } from './upstream.js';
 import { GUTENBERG_MIRROR, coverUrl } from './classics.js';
 
 // AniNest's own copy of the Project Gutenberg catalog, so classics search
@@ -154,9 +155,9 @@ export function catalogStatus() {
   return catalog ? { books: catalog.books.length, loadedAt: catalog.loadedAt } : null;
 }
 
-const get = (url) => fetch(url, {
+const get = (url) => upstreamFetch(url, {
   headers: { 'User-Agent': 'AniNest/1.0 (+https://github.com/MaXiMo000/AniNest)' },
-  signal: AbortSignal.timeout(120000),
+  timeoutMs: 120000,
 });
 
 async function topIds() {

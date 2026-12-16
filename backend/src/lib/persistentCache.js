@@ -1,5 +1,6 @@
 import { db } from './db.js';
 import { logger } from './logger.js';
+import { isOutage } from './upstream.js';
 
 // A cache that lives in the database, behind the in-memory one (cache.js).
 // The in-memory cache is wiped by every deploy/restart and never outlives a
@@ -37,12 +38,9 @@ export async function persistentCached(key, freshMs, fn) {
     }
     return value;
   } catch (err) {
-    // A definitive answer ("not found", "forbidden", a deliberate safety 404)
-    // is not an outage and must not be papered over with an old copy - e.g. a
-    // manga later re-rated as adult has to stay rejected. Only network
-    // failures, 5xx, timeouts and rate limits (429/408) fall back to the copy.
-    const definitive = err?.status >= 400 && err.status < 500 && err.status !== 429 && err.status !== 408;
-    if (row && !definitive) {
+    // Only an outage falls back to the copy: a manga later re-rated as adult,
+    // for example, has to stay rejected (see isOutage).
+    if (row && isOutage(err)) {
       logger.warn({ err, key, ageMs: Date.now() - Number(row.fetched_at) }, 'upstream failed - serving the stored copy');
       return JSON.parse(row.value);
     }

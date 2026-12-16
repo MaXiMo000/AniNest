@@ -9,10 +9,14 @@
 // discovery feature, not core functionality, so no attempt is made to
 // queue/ration requests the way jikan.js does - if the quota is exhausted,
 // trace.moe's own error message is passed through as-is.
+import { upstreamFetch } from './upstream.js';
+
 const TRACE_MOE_URL = 'https://api.trace.moe/search?anilistInfo';
 
 export async function traceMoeSearch(imageBuffer, contentType) {
-  const res = await fetch(TRACE_MOE_URL, {
+  // An image search takes longer than a metadata lookup.
+  const res = await upstreamFetch(TRACE_MOE_URL, {
+    timeoutMs: 20000,
     method: 'POST',
     headers: { 'Content-Type': contentType },
     body: imageBuffer,

@@ -4,7 +4,7 @@
 // own cache+queue can't keep up, we transparently fall back to AniList and
 // reshape its response to look like the Jikan payloads the frontend expects.
 
-import { track } from './tidewatch-metrics.js';
+import { upstreamFetch } from './upstream.js';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 
@@ -124,11 +124,12 @@ export function normalizeAniListMedia(m) {
 }
 
 async function gql(query, variables) {
-  const res = await track('anime-api', 'service', () => fetch(ANILIST_URL, {
+  const res = await upstreamFetch(ANILIST_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query, variables }),
-  }));
+    dep: 'anime-api',
+  });
   if (!res.ok) {
     const err = new Error(`AniList error ${res.status}`);
     err.status = res.status;

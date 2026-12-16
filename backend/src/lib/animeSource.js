@@ -49,7 +49,7 @@ async function withFallback(key, ttl, primaryName, primary, fallbackName, fallba
       return fallback();
     }
   };
-  return cached(key, ttl, persistMs ? () => persistentCached(`anime:${key}`, persistMs, compute) : compute);
+  return cached(key, ttl, persistMs ? () => persistentCached(`anime:${key}`, persistMs, compute) : compute, { stale: true });
 }
 
 export function topAnime(page = 1, filter) {
@@ -196,25 +196,19 @@ export function characters(id) {
 //     and episode ranges but no video. Used when AnimeThemes fails with no
 //     stored copy, or simply has nothing indexed for the show. The frontend
 //     then offers listen-elsewhere links instead of a player.
-// When AnimeThemes fails, it is skipped for a few minutes so every detail
-// page doesn't wait out its 8s timeout during a long outage.
-const ANIMETHEMES_COOLDOWN_MS = 5 * 60 * 1000;
-let animeThemesDownUntil = 0;
-
+// During a long AnimeThemes outage the circuit breaker (lib/upstream.js)
+// fails its calls at once, so detail pages don't wait out the timeout.
 export async function themes(id) {
-  if (Date.now() >= animeThemesDownUntil) {
-    try {
-      const data = await cached(`themes:${id}`, TTL.detail, () => persistentCached(`anime:themes:${id}`, PERSIST.themes, () => animeThemesFor(Number(id))));
-      if (data.length) return { data, source: 'animethemes' };
-    } catch (err) {
-      animeThemesDownUntil = Date.now() + ANIMETHEMES_COOLDOWN_MS;
-      logger.warn({ err, id }, 'AnimeThemes failed, falling back to the MyAnimeList song list');
-    }
+  try {
+    const data = await cached(`themes:${id}`, TTL.detail, () => persistentCached(`anime:themes:${id}`, PERSIST.themes, () => animeThemesFor(Number(id))), { stale: true });
+    if (data.length) return { data, source: 'animethemes' };
+  } catch (err) {
+    logger.warn({ err, id }, 'AnimeThemes failed, falling back to the MyAnimeList song list');
   }
   const data = await cached(`theme-songs:${id}`, TTL.detail, () => persistentCached(`anime:theme-songs:${id}`, PERSIST.themeSongs, async () => {
     const res = await jikanGet(`/anime/${id}/themes`);
     return themeSongsFromJikan(res.data);
-  }));
+  }), { stale: true });
   return { data, source: 'myanimelist' };
 }
 

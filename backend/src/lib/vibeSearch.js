@@ -93,5 +93,5 @@ export async function vibeSearch(query) {
       })
       .filter(Boolean);
     return { parsed, like: likeNote, data, understood: true };
-  });
+  }, { stale: true });
 }

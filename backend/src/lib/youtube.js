@@ -12,6 +12,7 @@
 // once it's spent for the day is the public submission route
 // (routes/animeWatchSources.js), which costs nothing and needs no API key.
 import { cached } from './cache.js';
+import { upstreamFetch } from './upstream.js';
 
 const BASE = 'https://www.googleapis.com/youtube/v3';
 
@@ -46,7 +47,7 @@ async function youtubeGet(path, params) {
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   url.searchParams.set('key', key);
 
-  const res = await fetch(url);
+  const res = await upstreamFetch(url.href);
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const reasons = (body?.error?.errors || []).map((e) => e.reason);
