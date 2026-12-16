@@ -1664,40 +1664,107 @@ test('toggling a favorite on and off never mints XP', async () => {
   assert.equal(profile.json.xp.total, 5, 'one favorite currently held = 5 XP, however many times it was toggled');
 });
 
-test('daily challenge results: auth required, once per date, only recent dates, win vs loss', async () => {
-  const anon = makeAgent();
-  await anon.get('/api/health');
+// Today's two daily puzzles, written straight into the database (building
+// them would call AniList and MangaDex). Every wrong answer is "Wrong <n>".
+async function seedDailies() {
   const today = new Date().toISOString().slice(0, 10);
-  assert.equal((await anon.post('/api/games/daily/result', { csrf: true, body: { date: today, won: true, rounds: 2 } })).status, 401);
+  const wrong = (prefix) => JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ id: `${prefix}${i}`, title: `Wrong ${i}` })));
+  await db.execute({
+    sql: `INSERT INTO daily_challenges (date, mal_id, title, image, synopsis, score, distractors) VALUES (?, 9001, 'Answer Show', ?, ?, 8.5, ?)
+          ON CONFLICT(date) DO UPDATE SET mal_id = excluded.mal_id, title = excluded.title, image = excluded.image, synopsis = excluded.synopsis, score = excluded.score, distractors = excluded.distractors`,
+    args: [today, 'https://cdn.myanimelist.net/images/anime/1/9001.jpg', 'In Answer Show, a long synopsis with plenty to go on for a daily puzzle clue.', wrong('7')],
+  });
+  await db.execute({
+    sql: `INSERT INTO manga_daily_challenges (date, manga_id, title, image, synopsis, year, tags, distractors) VALUES (?, 'manga-answer', 'Answer Manga', NULL, ?, 2011, '["Action","Drama"]', ?)
+          ON CONFLICT(date) DO UPDATE SET manga_id = excluded.manga_id, title = excluded.title, synopsis = excluded.synopsis, distractors = excluded.distractors`,
+    args: [today, 'Answer Manga is a manga with a synopsis long enough to be a fair daily clue.', wrong('m-')],
+  });
+  return today;
+}
+const wrongChoice = (state) => state.round.choices.find((c) => c.title.startsWith('Wrong')).id;
+const rightChoice = (state, title) => state.round.choices.find((c) => c.title === title).id;
 
-  const agent = makeAgent();
-  await agent.get('/api/health');
-  const user = uniqueUser();
-  await agent.post('/api/auth/register', { csrf: true, body: user });
+test('daily challenge: the page gets clues and one round of choices, never which one is right', async () => {
+  const today = await seedDailies();
+  const anon = makeAgent();
+  const first = (await anon.get('/api/games/daily')).json;
+  assert.equal(first.answer, undefined);
+  assert.equal(first.over, false);
+  assert.ok(!JSON.stringify(first).includes('cdn.myanimelist.net'), 'the cover comes through our proxy');
+  assert.equal(first.cover, `/api/games/daily/cover?date=${today}`);
+  assert.ok(!first.synopsis.includes('Answer Show') && first.synopsis.includes('████'), 'the title is blacked out of the clue');
+  assert.equal(first.round.no, 1);
+  assert.equal(first.round.choices.length, 4);
+  assert.deepEqual(first.round.choices.filter((c) => c.title.startsWith('Wrong')).length, 3);
+  assert.deepEqual(first.round.clues, []);
 
-  const first = await agent.post('/api/games/daily/result', { csrf: true, body: { date: today, won: false, rounds: 4 } });
-  assert.equal(first.status, 200);
-  assert.equal(first.json.recorded, true);
-  // Replaying - even claiming a win - can't re-award or flip the recorded loss.
-  const again = await agent.post('/api/games/daily/result', { csrf: true, body: { date: today, won: true, rounds: 1 } });
-  assert.equal(again.json.recorded, false);
-  const loss = await agent.get(`/api/users/${user.username}`);
-  assert.equal(loss.json.xp.breakdown.find((r) => r.id === 'daily').xp, 10, 'a played-and-lost day is 10 XP');
+  const csrf = { csrf: true };
+  await anon.get('/api/health');
+  const miss = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 0, choice: wrongChoice(first) } });
+  assert.equal(miss.status, 200);
+  assert.deepEqual(miss.json.guesses, ['wrong']);
+  assert.equal(miss.json.over, false);
+  assert.equal(miss.json.answer, undefined);
+  assert.equal(miss.json.round.no, 2);
+  assert.ok(miss.json.round.choices.every((c) => !first.round.choices.some((p) => p.title === c.title && c.title.startsWith('Wrong'))), 'fresh wrong answers each round');
 
-  const old = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
-  assert.equal((await agent.post('/api/games/daily/result', { csrf: true, body: { date: old, won: true, rounds: 1 } })).status, 400, 'old dates cannot be back-filled');
-  for (const body of [{ date: 'nope', won: true, rounds: 1 }, { date: today, won: 'yes', rounds: 1 }, { date: today, won: true, rounds: 9 }, {}]) {
+  const third = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 2, choice: wrongChoice(miss.json) } });
+  assert.equal(third.status, 400, 'a choice from another round is refused');
+  const roundThree = (await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 1, choice: wrongChoice(miss.json) } })).json;
+  assert.deepEqual(roundThree.round.clues, ['★ 8.5 score'], 'the score clue comes in round three');
+  const hit = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 2, choice: rightChoice(roundThree, 'Answer Show') } });
+  assert.equal(hit.json.over, true);
+  assert.equal(hit.json.won, true);
+  assert.deepEqual(hit.json.answer, { id: 9001, title: 'Answer Show' });
+
+  for (const body of [{ date: today, round: 0, choice: 'not-a-choice' }, { date: today, round: 4, choice: '9001' }, { date: 'nope', round: 0, choice: '9001' }, {}]) {
     // eslint-disable-next-line no-await-in-loop
-    assert.equal((await agent.post('/api/games/daily/result', { csrf: true, body })).status, 400);
+    assert.equal((await anon.post('/api/games/daily/guess', { ...csrf, body })).status, 400);
   }
+  const old = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
+  assert.equal((await anon.post('/api/games/daily/guess', { ...csrf, body: { date: old, round: 0, choice: '9001' } })).status, 400, 'old puzzles are closed');
+  assert.equal((await anon.post('/api/games/daily/result', { ...csrf, body: { date: today, won: true, rounds: 1 } })).status, 404, 'a page can no longer report its own result');
+});
 
-  const winner = makeAgent();
-  await winner.get('/api/health');
-  const w = uniqueUser();
-  await winner.post('/api/auth/register', { csrf: true, body: w });
-  await winner.post('/api/games/daily/result', { csrf: true, body: { date: today, won: true, rounds: 2 } });
-  const won = await winner.get(`/api/users/${w.username}`);
-  assert.equal(won.json.xp.breakdown.find((r) => r.id === 'daily').xp, 30, 'a win is 30 XP');
+test('daily challenge: a signed-in player\'s result is what the server saw', async () => {
+  const today = await seedDailies();
+  const { agent, user, id } = await registeredAgent();
+  const guess = (round, choice) => agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round, choice } });
+
+  const start = (await agent.get('/api/games/daily')).json;
+  const miss = (await guess(0, wrongChoice(start))).json;
+  assert.deepEqual(miss.guesses, ['wrong']);
+  const replay = (await guess(0, rightChoice(start, 'Answer Show'))).json;
+  assert.deepEqual(replay.guesses, ['wrong'], 'a second guess for a round already played changes nothing');
+
+  // Two tabs guessing at once: only one guess counts.
+  const [a, b] = await Promise.all([guess(1, wrongChoice(miss)), guess(1, rightChoice(miss, 'Answer Show'))]);
+  const after = (await agent.get('/api/games/daily')).json;
+  assert.equal(after.guesses.length, 2);
+  assert.ok([a.json.guesses.length, b.json.guesses.length].includes(2));
+
+  const finish = after.over ? after : (await guess(2, rightChoice(after, 'Answer Show'))).json;
+  assert.equal(finish.over, true);
+  assert.equal(finish.won, true);
+  const row = (await db.execute({ sql: 'SELECT won, rounds FROM daily_results WHERE user_id = ? AND date = ?', args: [id, today] })).rows[0];
+  assert.deepEqual({ ...row }, { won: 1, rounds: finish.guesses.length });
+  const reload = (await agent.get('/api/games/daily')).json;
+  assert.equal(reload.over, true, 'reopening the page shows the finished puzzle');
+  assert.equal(reload.answer.title, 'Answer Show');
+  const profile = await agent.get(`/api/users/${user.username}`);
+  assert.equal(profile.json.xp.breakdown.find((r) => r.id === 'daily').xp, 30, 'a win is 30 XP');
+
+  const loser = await registeredAgent();
+  let state = (await loser.agent.get('/api/games/daily')).json;
+  for (let round = 0; round < 4; round += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    state = (await loser.agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round, choice: wrongChoice(state) } })).json;
+  }
+  assert.equal(state.over, true);
+  assert.equal(state.won, false);
+  assert.equal(state.answer.title, 'Answer Show', 'the answer is shown once the puzzle is lost');
+  const lost = await loser.agent.get(`/api/users/${loser.user.username}`);
+  assert.equal(lost.json.xp.breakdown.find((r) => r.id === 'daily').xp, 10, 'a played-and-lost day is 10 XP');
 });
 
 test('free-watch link XP counts links an admin approved for someone else, never the admin\'s own imports', async () => {
@@ -2695,7 +2762,7 @@ test('badge tiers only show the highest one reached per category', async () => {
 // ---------------------------------------------------------------- Game Zone expansion
 
 const { dailyStats } = await import('../src/lib/gameStats.js');
-const { pickDistractors } = await import('../src/lib/mangaDaily.js');
+const { pickDistractors } = await import('../src/lib/dailyPick.js');
 const { computeBadges } = await import('../src/lib/badges.js');
 
 test('weekly leaderboard ranks scores from the last 7 days only', async () => {
@@ -2738,8 +2805,10 @@ test('my game stats require auth and report bests, plays and daily streaks', asy
   await agent.post('/api/auth/register', { csrf: true, body: uniqueUser() });
   await playScore(agent, 'emoji-plot', 6);
   await playScore(agent, 'emoji-plot', 2);
-  const today = new Date().toISOString().slice(0, 10);
-  await agent.post('/api/games/daily/result', { csrf: true, body: { date: today, won: true, rounds: 2 } });
+  const today = await seedDailies();
+  const start = (await agent.get('/api/games/daily')).json;
+  const miss = (await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round: 0, choice: wrongChoice(start) } })).json;
+  await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round: 1, choice: rightChoice(miss, 'Answer Show') } });
 
   const res = await agent.get('/api/games/me/stats');
   assert.equal(res.status, 200);
@@ -2775,29 +2844,26 @@ test('dailyStats counts consecutive winning days and keeps a streak alive until 
   assert.equal(s.calendar.find((d) => d.date === '2026-01-03').result, 'lost');
 });
 
-test('manga daily results: auth required, once per date, separate from the anime daily', async () => {
-  const anon = makeAgent();
-  await anon.get('/api/health');
-  const today = new Date().toISOString().slice(0, 10);
-  assert.equal((await anon.post('/api/games/manga-daily/result', { csrf: true, body: { date: today, won: true, rounds: 1 } })).status, 401);
-
-  const agent = makeAgent();
-  await agent.get('/api/health');
-  await agent.post('/api/auth/register', { csrf: true, body: uniqueUser() });
-  const anime = await agent.post('/api/games/daily/result', { csrf: true, body: { date: today, won: true, rounds: 1 } });
-  assert.equal(anime.json.recorded, true);
-  const manga = await agent.post('/api/games/manga-daily/result', { csrf: true, body: { date: today, won: false, rounds: 4 } });
-  assert.equal(manga.json.recorded, true, 'playing the anime daily must not block the manga daily');
-  const again = await agent.post('/api/games/manga-daily/result', { csrf: true, body: { date: today, won: true, rounds: 1 } });
-  assert.equal(again.json.recorded, false);
-  const old = await agent.post('/api/games/manga-daily/result', { csrf: true, body: { date: '2020-01-01', won: true, rounds: 1 } });
-  assert.equal(old.status, 400);
+test('manga daily: judged on the server too, with its own clues and its own result', async () => {
+  const today = await seedDailies();
+  const { agent, id } = await registeredAgent();
+  let state = (await agent.get('/api/games/manga-daily')).json;
+  assert.equal(state.answer, undefined);
+  assert.equal(state.cover, `/api/games/manga-daily/cover?date=${today}`);
+  assert.deepEqual(state.round.clues, []);
+  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, round: 0, choice: wrongChoice(state) } })).json;
+  assert.deepEqual(state.round.clues, ['Action', 'Drama'], 'tags from round two');
+  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, round: 1, choice: rightChoice(state, 'Answer Manga') } })).json;
+  assert.equal(state.won, true);
+  const manga = (await db.execute({ sql: 'SELECT won, rounds FROM manga_daily_results WHERE user_id = ?', args: [id] })).rows[0];
+  assert.deepEqual({ ...manga }, { won: 1, rounds: 2 });
+  assert.equal((await agent.get('/api/games/daily')).json.over, false, 'the anime daily is a separate puzzle');
 });
 
 test('manga daily distractors are distinct, exclude the answer and are deterministic', () => {
   const pool = Array.from({ length: 40 }, (_, i) => ({ id: `id-${i}`, title: `Manga ${i % 30}` }));
-  const a = pickDistractors(pool, 5, 12345);
-  const b = pickDistractors(pool, 5, 12345);
+  const a = pickDistractors(pool, pool[5], 12345);
+  const b = pickDistractors(pool, pool[5], 12345);
   assert.deepEqual(a, b);
   assert.equal(a.length, 12);
   const titles = a.map((d) => d.title.toLowerCase());

@@ -3,10 +3,9 @@ import { z } from 'zod';
 import { db } from '../lib/db.js';
 import { upstreamFetch } from '../lib/upstream.js';
 import { requireAuth } from '../middleware/session.js';
-import { getDailyChallenge } from '../lib/dailyChallenge.js';
+import { dailyState, dailyGuess, dailyCover, MAX_GUESSES } from '../lib/dailyPlay.js';
 import { GAMES } from '../lib/games.js';
 import { dailyStats } from '../lib/gameStats.js';
-import { getMangaDailyChallenge } from '../lib/mangaDaily.js';
 import { HL_GAMES, MIN_GUESS_MS, startHlRun, loadHlRun, guessHl, skipHl } from '../lib/hlGame.js';
 import {
   ROUND_GAMES, startRoundRun, loadRoundRun, answerRound, skipRound, finishTimedRun, coverUrl,
@@ -19,59 +18,38 @@ function asyncRoute(fn) {
   return (req, res, next) => fn(req, res, next).catch(next);
 }
 
-// Public - today's shared mystery anime, identical for every visitor. The
-// frontend still gets the answer's full title/synopsis in the JSON (same as
-// Guess the Anime's existing pool-based mechanic) and only redacts it
-// visually; there's no server-side "is this guess correct" check to keep
-// consistent with how the other games already work, not an oversight.
-gamesRouter.get('/daily', asyncRoute(async (req, res) => {
-  res.json(await getDailyChallenge());
-}));
-
-const dailyResultSchema = z.object({
+// The two daily puzzles (lib/dailyPlay.js): anyone can play, the server deals
+// each round and judges each guess, and a signed-in player's result is
+// recorded from the guesses it saw. A guess for yesterday's puzzle is still
+// taken, for someone who opened it just before midnight (UTC).
+const isoDay = (offsetDays) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+const guessSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  won: z.boolean(),
-  rounds: z.number().int().min(1).max(4),
+  round: z.number().int().min(0).max(MAX_GUESSES - 1),
+  choice: z.string().min(1).max(64),
 });
 
-const isoDay = (offsetDays) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+for (const [path, game] of [['daily', 'anime'], ['manga-daily', 'manga']]) {
+  gamesRouter.get(`/${path}`, asyncRoute(async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    res.json(await dailyState(game, req.user?.id ?? null));
+  }));
 
-// Records that the signed-in user played a given day's daily challenge, so
-// the XP system can award it once per date (the result used to exist only
-// in localStorage). Only today's or yesterday's UTC date is accepted - the
-// window covers a player finishing just past midnight - so old dates can't
-// be back-filled for XP. ON CONFLICT DO NOTHING makes replays idempotent,
-// and a second POST can't flip a recorded loss into a win.
-gamesRouter.post('/daily/result', requireAuth, asyncRoute(async (req, res) => {
-  const parsed = dailyResultSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Invalid input.' });
-  const { date, won, rounds } = parsed.data;
-  if (date !== isoDay(0) && date !== isoDay(-1)) return res.status(400).json({ error: 'That daily challenge is no longer open.' });
+  gamesRouter.post(`/${path}/guess`, asyncRoute(async (req, res) => {
+    const parsed = guessSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input.' });
+    if (parsed.data.date !== isoDay(0) && parsed.data.date !== isoDay(-1)) return res.status(400).json({ error: 'That daily challenge is no longer open.' });
+    res.json(await dailyGuess(game, parsed.data, req.user?.id ?? null));
+  }));
 
-  const result = await db.execute({
-    sql: 'INSERT INTO daily_results (user_id, date, won, rounds) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, date) DO NOTHING',
-    args: [req.user.id, date, won ? 1 : 0, rounds],
-  });
-  res.json({ recorded: Number(result.rowsAffected) > 0 });
-}));
-
-// The manga daily: same rules as the anime one above, its own tables.
-gamesRouter.get('/manga-daily', asyncRoute(async (req, res) => {
-  res.json(await getMangaDailyChallenge());
-}));
-
-gamesRouter.post('/manga-daily/result', requireAuth, asyncRoute(async (req, res) => {
-  const parsed = dailyResultSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: 'Invalid input.' });
-  const { date, won, rounds } = parsed.data;
-  if (date !== isoDay(0) && date !== isoDay(-1)) return res.status(400).json({ error: 'That daily challenge is no longer open.' });
-
-  const result = await db.execute({
-    sql: 'INSERT INTO manga_daily_results (user_id, date, won, rounds) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, date) DO NOTHING',
-    args: [req.user.id, date, won ? 1 : 0, rounds],
-  });
-  res.json({ recorded: Number(result.rowsAffected) > 0 });
-}));
+  // The puzzle's cover, re-served from here so its address (which names or
+  // numbers the title) never reaches the page while the puzzle is on.
+  gamesRouter.get(`/${path}/cover`, asyncRoute(async (req, res) => {
+    const date = String(req.query.date || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(404).end();
+    await sendCover(res, await dailyCover(game, date).catch(() => null), 'private, max-age=86400');
+  }));
+}
 
 // Server-judged runs a signed-in player can start per hour.
 const MAX_RUNS_PER_HOUR = 200;
@@ -206,22 +184,20 @@ gamesRouter.post('/rounds/:runId/finish', asyncRoute(async (req, res) => {
   res.json(out);
 }));
 
-// Guess the Anime's cover, fetched and re-served by us so the image address
-// (which names or numbers the show) never reaches the browser. Only the
-// current round's cover, only from the two image hosts the pool uses.
-const COVER_HOSTS = new Set(['cdn.myanimelist.net', 's4.anilist.co']);
+// Puzzle covers (Guess the Anime's rounds, the dailies), fetched and
+// re-served by us so the image address (which names or numbers the show)
+// never reaches the browser. Only from the image hosts the pools use.
+const COVER_HOSTS = new Set(['cdn.myanimelist.net', 's4.anilist.co', 'uploads.mangadex.org']);
 const coverCache = new Map();
 const COVER_CACHE_MAX = 200;
 
-gamesRouter.get('/rounds/:runId/cover', asyncRoute(async (req, res) => {
-  const row = await ownRound(req, res);
-  if (!row) return;
+async function sendCover(res, href, cacheControl) {
   let url;
-  try { url = new URL(coverUrl(row)); } catch { return res.status(404).end(); }
+  try { url = new URL(href); } catch { return res.status(404).end(); }
   if (url.protocol !== 'https:' || !COVER_HOSTS.has(url.hostname)) return res.status(404).end();
   let hit = coverCache.get(url.href);
   if (!hit) {
-    const upstream = await upstreamFetch(url.href);
+    const upstream = await upstreamFetch(url.href, { headers: { 'User-Agent': 'AniNest/1.0 (+https://github.com/MaXiMo000/AniNest)' } });
     const type = upstream.headers.get('content-type') || '';
     if (!upstream.ok || !type.startsWith('image/')) return res.status(404).end();
     const body = Buffer.from(await upstream.arrayBuffer());
@@ -230,8 +206,15 @@ gamesRouter.get('/rounds/:runId/cover', asyncRoute(async (req, res) => {
     if (coverCache.size >= COVER_CACHE_MAX) coverCache.delete(coverCache.keys().next().value);
     coverCache.set(url.href, hit);
   }
-  res.set({ 'Content-Type': hit.type, 'Cache-Control': 'private, no-store' });
-  res.send(hit.body);
+  res.set({ 'Content-Type': hit.type, 'Cache-Control': cacheControl });
+  return res.send(hit.body);
+}
+
+// Only the current round's cover of the player's own run.
+gamesRouter.get('/rounds/:runId/cover', asyncRoute(async (req, res) => {
+  const row = await ownRound(req, res);
+  if (!row) return;
+  await sendCover(res, coverUrl(row), 'private, no-store');
 }));
 
 const LEADERBOARD_LIMIT = 20;

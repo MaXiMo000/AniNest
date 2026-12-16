@@ -1,8 +1,6 @@
-import { getAnimePool } from '../../lib/animePool.js';
 import { Games } from '../../lib/gamesApi.js';
 import { Auth } from '../../lib/authStore.js';
-import { synopsisSnippet, pickChoices } from '../../lib/guessMechanic.js';
-import { mangaImg } from '../../lib/mangaImage.js';
+import { API_BASE } from '../../lib/http.js';
 import { escapeHtml, loadingHTML, errorHTML, wireRetry, showToast } from '../../lib/ui.js';
 import { dailyStats, localDailyResults } from '../../lib/dailyStats.js';
 import {
@@ -10,13 +8,13 @@ import {
 } from '../../lib/gameFx.js';
 
 // Wordle-style: up to MAX_ATTEMPTS rounds against the SAME mystery title.
-// Each round redraws fresh distractors (never repeating one already shown,
-// so a wrong choice can't be "used up" as a freebie) and the cover unblurs
-// a little more - failing every round is a genuine loss, not just a slower
-// win, which is what gives this actual Wordle-style stakes.
+// Each round brings fresh wrong answers and a little less blur on the cover,
+// so failing every round is a genuine loss, not just a slower win.
 //
-// Two flavours share this page: the anime daily and the manga daily. They
-// differ only in where the puzzle comes from and a few labels (KINDS).
+// The server deals and judges it (backend/src/lib/dailyPlay.js): this page
+// gets the clues and one round's choices at a time, never which is right,
+// and a signed-in player's result is recorded from the guesses the server
+// saw. Two flavours share this page: the anime daily and the manga daily.
 const MAX_ATTEMPTS = 4;
 const BLUR_STEPS = [18, 12, 6, 0];
 
@@ -28,24 +26,9 @@ const KINDS = {
     path: '/games/daily',
     other: { path: '#/games/manga-daily', label: '📖 Try the Manga Daily' },
     storagePrefix: 'aninest_daily_',
-    load: async () => {
-      const [challenge, pool] = await Promise.all([Games.daily(), getAnimePool()]);
-      const { answer } = challenge;
-      const distractors = pool
-        .filter((a) => a.mal_id !== answer.mal_id && a.title.toLowerCase() !== answer.title.toLowerCase())
-        .map((a) => ({ id: a.mal_id, title: a.title }));
-      return {
-        ...challenge,
-        answer: { ...answer, id: answer.mal_id },
-        distractors,
-        shuffleDistractors: true,
-      };
-    },
-    image: (answer) => answer.image,
-    link: (answer) => `#/anime/${answer.id}`,
-    // Extra clues by round (index = attempts already made).
-    extraClues: (answer, round) => (round >= 2 && answer.score ? [`★ ${Number(answer.score).toFixed(1)} score`] : []),
-    submit: (date, won, rounds) => Games.submitDailyResult(date, won, rounds),
+    state: () => Games.daily(),
+    guess: (date, round, choice) => Games.dailyGuess(date, round, choice),
+    link: (answer) => `#/anime/${Number(answer.id)}`,
     statsKey: 'daily',
   },
   manga: {
@@ -55,21 +38,9 @@ const KINDS = {
     path: '/games/manga-daily',
     other: { path: '#/games/daily', label: '📅 Try the Anime Daily' },
     storagePrefix: 'aninest_manga_daily_',
-    load: async () => {
-      const challenge = await Games.mangaDaily();
-      // The server stored this puzzle's 12 wrong answers (3 per round), so
-      // everyone sees the same rounds.
-      return { ...challenge, shuffleDistractors: false };
-    },
-    image: (answer) => mangaImg(answer.image),
-    link: (answer) => `#/manga/${answer.id}`,
-    extraClues: (answer, round) => {
-      const out = [];
-      if (round >= 1) out.push(...(answer.tags || []).slice(0, 3));
-      if (round >= 2 && answer.year) out.push(`📅 ${answer.year}`);
-      return out;
-    },
-    submit: (date, won, rounds) => Games.submitMangaDailyResult(date, won, rounds),
+    state: () => Games.mangaDaily(),
+    guess: (date, round, choice) => Games.mangaDailyGuess(date, round, choice),
+    link: (answer) => `#/manga/${encodeURIComponent(answer.id)}`,
     statsKey: 'mangaDaily',
   },
 };
@@ -149,8 +120,8 @@ async function loadStats(kind) {
 }
 
 function resultHTML(kind, challenge, result) {
-  const { puzzleNumber, answer } = challenge;
-  const { attempts, won } = result;
+  const { puzzleNumber } = challenge;
+  const { attempts, won, answer } = result;
   return `
     <div class="guess-header">
       <h1 class="section-title">${kind.emoji} ${kind.title} #${puzzleNumber}</h1>
@@ -158,14 +129,14 @@ function resultHTML(kind, challenge, result) {
     <div class="hl-gameover fx-pop-in">
       <div class="hl-gameover-emoji">${won ? '🎉' : '📖'}</div>
       <p class="hl-final-streak">${won ? `Solved in <strong>${attempts.length}/${MAX_ATTEMPTS}</strong>` : `Not solved today (${MAX_ATTEMPTS}/${MAX_ATTEMPTS})`}</p>
-      ${kind.image(answer) ? `<img class="daily-answer-cover" src="${escapeHtml(kind.image(answer))}" alt="" />` : ''}
-      <p class="section-sub">${escapeHtml(answer.title)}</p>
+      <img class="daily-answer-cover" src="${escapeHtml(API_BASE + challenge.cover)}" alt="" />
+      ${answer ? `<p class="section-sub">${escapeHtml(answer.title)}</p>` : ''}
       <div class="daily-emoji-grid">${emojiGrid(attempts)}</div>
       <div id="daily-stats-slot">${loadingHTML('TALLYING')}</div>
       <p class="daily-countdown">Next puzzle in <strong id="daily-countdown">${formatCountdown(secondsToNextPuzzle())}</strong></p>
       <div class="hero-actions" style="justify-content:center;margin-top:20px">
         <button class="btn-pow btn-pow--pink" id="copy-result">📋 COPY RESULT</button>
-        <a href="${kind.link(answer)}" class="btn-pow btn-pow--outline">View ${kind.noun === 'manga' ? 'Manga' : 'Anime'}</a>
+        ${answer ? `<a href="${kind.link(answer)}" class="btn-pow btn-pow--outline">View ${kind.noun === 'manga' ? 'Manga' : 'Anime'}</a>` : ''}
         <a href="${kind.other.path}" class="btn-pow btn-pow--blue">${kind.other.label}</a>
         <a href="#/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
       </div>
@@ -202,74 +173,50 @@ async function renderDaily(root, kind) {
   document.title = `${kind.title} — AniNest`;
   root.innerHTML = loadingHTML(`PICKING TODAY’S MYSTERY ${kind.noun.toUpperCase()}`);
 
-  let challenge;
+  let state;
   try {
-    challenge = await kind.load();
+    state = await kind.state();
   } catch {
     root.innerHTML = errorHTML('Couldn’t load today’s challenge — try again shortly!');
     wireRetry(root, () => renderDaily(root, kind));
     return;
   }
+  const challenge = { date: state.date, puzzleNumber: state.puzzleNumber, cover: state.cover };
+  const resultOf = (s) => ({ attempts: s.guesses, won: s.won, answer: s.answer });
 
-  // The server records one result per player per date (that's what the XP
-  // system awards). Idempotent, so it is safe to re-send an existing result -
-  // which also covers a result played before this was recorded server-side.
-  const recordResult = (result) => {
-    if (!Auth.get().user) return;
-    kind.submit(challenge.date, Boolean(result.won), Math.min(4, Math.max(1, result.attempts.length))).catch(() => {});
-  };
-
-  const existing = loadResult(kind, challenge.date);
-  if (existing) {
-    recordResult(existing);
-    showResult(root, kind, challenge, existing);
+  // A signed-in player's finished puzzle comes from the server; a visitor's
+  // from this browser, where their results (and stats) are kept.
+  if (state.over) {
+    saveResult(kind, state.date, resultOf(state));
+    showResult(root, kind, challenge, resultOf(state));
+    return;
+  }
+  const saved = Auth.get().user ? null : loadResult(kind, state.date);
+  if (saved) {
+    showResult(root, kind, challenge, saved);
     return;
   }
 
-  const { answer } = challenge;
-  const image = kind.image(answer);
-  const usedDistractorIds = new Set();
-  const attempts = []; // 'wrong' | 'correct', in the order played
   let locked = false;
 
-  function finish(won) {
-    const result = { attempts: [...attempts], won };
-    saveResult(kind, challenge.date, result);
-    recordResult(result);
-    if (won) { sfx('fanfare'); confetti(); } else sfx('gameover');
+  function finish(final) {
+    const result = resultOf(final);
+    saveResult(kind, final.date, result);
+    if (result.won) { sfx('fanfare'); confetti(); } else sfx('gameover');
     showResult(root, kind, challenge, result);
-  }
-
-  function roundChoices() {
-    const round = attempts.length;
-    if (!challenge.shuffleDistractors) {
-      const slice = challenge.distractors.slice(round * 3, round * 3 + 3);
-      const fallback = challenge.distractors.slice(0, 3);
-      const picks = slice.length === 3 ? slice : fallback;
-      return pickChoices([...picks, answer].map((m) => ({ mal_id: m.id, title: m.title })), { mal_id: answer.id, title: answer.title });
-    }
-    // Fresh distractors each round, excluding ones already shown - falls
-    // back to allowing repeats only if the pool is ever too thin to avoid it.
-    let fresh = challenge.distractors.filter((a) => !usedDistractorIds.has(a.id));
-    if (fresh.length < 3) fresh = challenge.distractors;
-    const choices = pickChoices(fresh.map((m) => ({ mal_id: m.id, title: m.title })), { mal_id: answer.id, title: answer.title });
-    choices.forEach((c) => { if (c.mal_id !== answer.id) usedDistractorIds.add(c.mal_id); });
-    return choices;
   }
 
   function renderRound() {
     locked = false;
-    const round = attempts.length;
-    const blur = BLUR_STEPS[Math.min(round, BLUR_STEPS.length - 1)];
-    const choices = roundChoices();
-    const clues = kind.extraClues(answer, round);
+    const blur = BLUR_STEPS[Math.min(state.guesses.length, BLUR_STEPS.length - 1)];
+    const { choices, clues, no } = state.round;
 
     root.innerHTML = `
       <div class="guess-header">
-        <h1 class="section-title">${kind.emoji} ${kind.title} #${challenge.puzzleNumber}</h1>
+        <h1 class="section-title">${kind.emoji} ${kind.title} #${state.puzzleNumber}</h1>
         <div class="hl-stats">
-          <span class="stat-pill">🎯 Guess ${round + 1}/${MAX_ATTEMPTS}</span>
-          <span class="stat-pill">${emojiGrid(attempts) || '⬜'}</span>
+          <span class="stat-pill">🎯 Guess ${no}/${MAX_ATTEMPTS}</span>
+          <span class="stat-pill">${emojiGrid(state.guesses) || '⬜'}</span>
           ${soundToggleHTML()}
         </div>
       </div>
@@ -277,14 +224,14 @@ async function renderDaily(root, kind) {
 
       <div class="guess-arena fx-slide-in" id="guess-arena">
         <div class="guess-poster-frame" id="guess-poster">
-          ${image ? `<img src="${escapeHtml(image)}" alt="Mystery ${kind.noun} cover" style="filter:blur(${blur}px) saturate(0.3) brightness(0.8)" />` : ''}
+          <img src="${escapeHtml(API_BASE + state.cover)}" alt="Mystery ${kind.noun} cover" style="filter:blur(${blur}px) saturate(0.3) brightness(0.8)" />
           <span class="guess-poster-mark" style="opacity:${blur === 0 ? 0 : 1}">?</span>
         </div>
         <p class="guess-reveal-title" id="guess-reveal-title" aria-live="polite"></p>
-        <div class="speech-bubble">${escapeHtml(synopsisSnippet({ title: answer.title, synopsis: answer.synopsis }))}</div>
+        <div class="speech-bubble">${escapeHtml(state.synopsis)}</div>
         ${clues.length ? `<div class="clue-chips fx-stagger">${clues.map((c) => `<span class="stat-pill">${escapeHtml(c)}</span>`).join('')}</div>` : ''}
         <div class="guess-choices" id="guess-choices">
-          ${choices.map((c, i) => `<button class="guess-choice" data-id="${escapeHtml(String(c.mal_id))}"><kbd>${i + 1}</kbd> ${escapeHtml(c.title)}</button>`).join('')}
+          ${choices.map((c, i) => `<button class="guess-choice" data-id="${escapeHtml(c.id)}"><kbd>${i + 1}</kbd> ${escapeHtml(c.title)}</button>`).join('')}
         </div>
       </div>
     `;
@@ -294,51 +241,64 @@ async function renderDaily(root, kind) {
     });
   }
 
-  function reveal() {
+  function reveal(answer) {
     root.querySelector('#guess-poster img')?.style.setProperty('filter', 'blur(0) saturate(1) brightness(1)');
     root.querySelector('#guess-poster')?.classList.add('is-revealed');
     const titleEl = root.querySelector('#guess-reveal-title');
     if (titleEl) titleEl.textContent = answer.title;
   }
 
-  function guess(chosenId) {
+  async function guess(chosenId) {
     if (locked) return;
     locked = true;
-    const correct = chosenId === String(answer.id);
+    const played = state.guesses.length;
+    let next;
+    try {
+      next = await kind.guess(state.date, played, chosenId);
+    } catch (err) {
+      showToast(err.status === 400 ? err.message : 'Couldn’t check that guess — try again.');
+      locked = false;
+      return;
+    }
+    // The server keeps a signed-in player's guesses: if they moved on in
+    // another tab, show where they really are.
+    if (next.guesses.length !== played + 1) {
+      state = next;
+      if (state.over) finish(state); else renderRound();
+      return;
+    }
+    state = next;
+    const correct = next.guesses.at(-1) === 'correct';
+    const buttons = root.querySelectorAll('.guess-choice');
 
     if (correct) {
-      attempts.push('correct');
       // Only reveal which choice was correct here - the puzzle is over, so
       // there's nothing left to spoil.
-      root.querySelectorAll('.guess-choice').forEach((btn) => {
+      buttons.forEach((btn) => {
         btn.disabled = true;
-        btn.classList.add(btn.dataset.id === String(answer.id) ? 'is-correct' : 'is-muted');
+        btn.classList.add(btn.dataset.id === chosenId ? 'is-correct' : 'is-muted');
       });
-      reveal();
+      reveal(next.answer);
       sfx('correct');
-      popText(['GENIUS!', 'SUPERB!', 'NICE!', 'PHEW!'][attempts.length - 1], { anchor: root.querySelector('#guess-poster'), big: true });
-      setTimeout(() => finish(true), 1300);
+      popText(['GENIUS!', 'SUPERB!', 'NICE!', 'PHEW!'][next.guesses.length - 1], { anchor: root.querySelector('#guess-poster'), big: true });
+      setTimeout(() => finish(next), 1300);
       return;
     }
 
-    attempts.push('wrong');
-    const isFinalAttempt = attempts.length >= MAX_ATTEMPTS;
     lamentWrong(root.querySelector('#guess-arena'));
-
-    // A wrong guess with attempts left must NOT reveal which button was
-    // actually correct - the same answer reappears in every later round, so
-    // highlighting it here would hand over the puzzle.
-    root.querySelectorAll('.guess-choice').forEach((btn) => {
+    // A wrong guess with attempts left reveals nothing: the server hasn't
+    // said which choice was right, and only does once the puzzle is lost.
+    buttons.forEach((btn) => {
       btn.disabled = true;
       const id = btn.dataset.id;
-      if (isFinalAttempt && id === String(answer.id)) btn.classList.add('is-correct');
+      if (next.over && id === String(next.answer.id)) btn.classList.add('is-correct');
       else if (id === chosenId) btn.classList.add('is-wrong');
-      else if (isFinalAttempt) btn.classList.add('is-muted');
+      else if (next.over) btn.classList.add('is-muted');
     });
 
-    if (isFinalAttempt) {
-      reveal();
-      setTimeout(() => finish(false), 1500);
+    if (next.over) {
+      reveal(next.answer);
+      setTimeout(() => finish(next), 1500);
       return;
     }
     setTimeout(renderRound, 1200);

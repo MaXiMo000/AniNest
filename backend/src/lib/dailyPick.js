@@ -9,6 +9,19 @@ import { db } from './db.js';
 // at a year), so a pool of 250 anime can't repeat for ~200 days, and the
 // candidate list never runs dry.
 const MAX_WINDOW_DAYS = 365;
+const DISTRACTOR_COUNT = 12; // 3 per round x 4 rounds
+
+export function todayUTC() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// djb2 - simple and deterministic, not cryptographic. All we need is "the
+// same date string always maps to the same pool index."
+export function hashStr(str) {
+  let hash = 5381;
+  for (let i = 0; i < str.length; i += 1) hash = ((hash << 5) + hash + str.charCodeAt(i)) >>> 0;
+  return hash;
+}
 
 export function repeatWindow(poolSize) {
   return Math.max(0, Math.min(MAX_WINDOW_DAYS, Math.floor(poolSize * 0.8)));
@@ -30,4 +43,23 @@ export async function recentAnswers(table, column, limit, today) {
     args: [today, limit],
   });
   return rows.rows.map((r) => r.id);
+}
+
+// The puzzle's wrong answers, `count` of them: walks the pool from the
+// answer's place with a date-derived stride, so the choice is deterministic
+// without being "the next twelve alphabetically". Never the answer, never two
+// with the same title.
+export function pickDistractors(pool, answer, seed, idOf = (m) => m.id, count = DISTRACTOR_COUNT) {
+  const out = [];
+  const seenTitles = new Set([answer.title.toLowerCase()]);
+  const start = Math.max(0, pool.findIndex((m) => idOf(m) === idOf(answer)));
+  const stride = (seed % Math.max(1, pool.length - 1)) + 1;
+  for (let step = 1; out.length < count && step <= pool.length * 2; step += 1) {
+    const m = pool[(start + step * stride) % pool.length];
+    const key = m.title.toLowerCase();
+    if (idOf(m) === idOf(answer) || seenTitles.has(key)) continue;
+    seenTitles.add(key);
+    out.push({ id: idOf(m), title: m.title });
+  }
+  return out;
 }

@@ -71,17 +71,38 @@ export async function mockApi(page, { user = null } = {}) {
     if (/^\/api\/anime\/\d+\/characters$/.test(p)) {
       return json(route, { data: [1, 2, 3, 4].map((n) => ({ role: n < 3 ? 'Main' : 'Supporting', character: { name: `Character ${n}` } })) });
     }
-    if (p === '/api/games/daily') {
-      const a = POOL[3];
-      return json(route, { date: today, puzzleNumber: 7, answer: { mal_id: a.mal_id, title: a.title, image: a.images.jpg.image_url, synopsis: a.synopsis, score: a.score } });
-    }
-    if (p === '/api/games/manga-daily') {
-      return json(route, {
-        date: today,
-        puzzleNumber: 1,
-        answer: { id: MANGA[0].id, title: MANGA[0].title, image: null, synopsis: 'A manga synopsis long enough to be a real clue for the daily manga puzzle.', year: 2011, tags: ['Action', 'Drama'] },
-        distractors: MANGA.slice(1, 13),
-      });
+    // The dailies, played like the server plays them (backend/src/lib/dailyPlay.js):
+    // one round of choices at a time, the answer only once it's over.
+    const daily = {
+      '/api/games/daily': {
+        answer: { id: POOL[3].mal_id, title: POOL[3].title }, wrong: POOL.filter((_, i) => i !== 3).map((a) => ({ id: a.mal_id, title: a.title })),
+        puzzleNumber: 7, synopsis: POOL[3].synopsis, clues: (round) => (round >= 2 ? [`★ ${POOL[3].score} score`] : []),
+      },
+      '/api/games/manga-daily': {
+        answer: MANGA[0], wrong: MANGA.slice(1, 13),
+        puzzleNumber: 1, synopsis: 'A manga synopsis long enough to be a real clue for the daily manga puzzle.', clues: (round) => (round >= 1 ? ['Action', 'Drama'] : []),
+      },
+    };
+    const dailyPath = p.replace(/\/(guess|cover)$/, '');
+    if (daily[dailyPath]) {
+      const d = daily[dailyPath];
+      if (p.endsWith('/cover')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: decodeURIComponent(cover(4).split(',')[1]) });
+      const view = (guesses) => {
+        const won = guesses.at(-1) === String(d.answer.id);
+        const over = won || guesses.length >= 4;
+        const round = guesses.length;
+        const choices = [...d.wrong.slice(round * 3, round * 3 + 3), d.answer].map((c) => ({ id: String(c.id), title: c.title }));
+        return {
+          date: today, puzzleNumber: d.puzzleNumber, cover: `${dailyPath}/cover?date=${today}`, synopsis: d.synopsis,
+          guesses: guesses.map((g) => (g === String(d.answer.id) ? 'correct' : 'wrong')), over,
+          ...(over ? { won, answer: d.answer } : { round: { no: round + 1, choices: round % 2 ? choices.reverse() : choices, clues: d.clues(round) } }),
+        };
+      };
+      if (p.endsWith('/guess')) {
+        const { round, choice } = req.postDataJSON();
+        return json(route, view([...Array(round).fill(''), choice]));
+      }
+      return json(route, view([]));
     }
     if (p === '/api/users/tester') {
       return json(route, {

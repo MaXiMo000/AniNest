@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import * as animeSource from './animeSource.js';
-import { pickFresh, recentAnswers, repeatWindow } from './dailyPick.js';
+import { pickFresh, recentAnswers, repeatWindow, pickDistractors, todayUTC, hashStr } from './dailyPick.js';
 
 // Wider than one page (which is a narrow top-9.0-9.1 score band) so the
 // puzzle doesn't cycle through the same ~20 obvious answers - mirrors the
@@ -15,23 +15,9 @@ const MIN_SYNOPSIS_LEN = 60;
 // picked (that's derived from the date string itself, not this constant).
 const EPOCH_MS = Date.UTC(2026, 8, 20);
 
-function todayUTC() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function puzzleNumberFor(dateStr) {
   const ms = Date.parse(`${dateStr}T00:00:00Z`) - EPOCH_MS;
   return Math.max(1, Math.floor(ms / 86_400_000) + 1);
-}
-
-// djb2 - simple and deterministic, not cryptographic. All we need is "the
-// same date string always maps to the same pool index."
-function hashStr(str) {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i += 1) {
-    hash = ((hash << 5) + hash + str.charCodeAt(i)) >>> 0;
-  }
-  return hash;
 }
 
 function imageOf(anime) {
@@ -71,40 +57,50 @@ function rowToChallenge(row) {
     date: row.date,
     puzzleNumber: puzzleNumberFor(row.date),
     answer: {
-      mal_id: Number(row.mal_id),
+      id: Number(row.mal_id),
       title: row.title,
       image: row.image,
       synopsis: row.synopsis,
       score: row.score,
     },
+    distractors: JSON.parse(row.distractors || '[]'),
   };
 }
+
+const malIdOf = (a) => Number(a.mal_id ?? a.id);
 
 // Picks (and persists) the single mystery anime every visitor gets for
 // today's UTC date. Persisted in the `daily_challenges` table, not the
 // in-memory cache, specifically so a Render free-tier cold start/redeploy
 // mid-day can't hand out a second, different puzzle to later visitors - the
 // first successful pick for a date wins for everyone, permanently.
-export async function getDailyChallenge() {
-  const date = todayUTC();
+export async function getDailyChallenge(date = todayUTC()) {
   const existing = await db.execute({ sql: 'SELECT * FROM daily_challenges WHERE date = ?', args: [date] });
-  if (existing.rows.length) return rowToChallenge(existing.rows[0]);
+  const row = existing.rows[0];
+  if (row?.distractors) return rowToChallenge(row);
+  if (!row && date !== todayUTC()) throw Object.assign(new Error('That daily puzzle doesn’t exist.'), { status: 404 });
 
   const pool = await buildPool();
   if (!pool.length) throw new Error("Not enough anime data available to build today's challenge.");
-  // Never repeats a recent day's answer (see lib/dailyPick.js).
-  const recent = await recentAnswers('daily_challenges', 'mal_id', repeatWindow(pool.length), date);
-  const pick = pickFresh(pool, recent, hashStr(date), (a) => a.mal_id);
-  const synopsis = String(pick.synopsis || '').replace(/\(Source:.*$/is, '').trim().slice(0, 600);
-
-  await db.execute({
-    sql: `
-      INSERT INTO daily_challenges (date, mal_id, title, image, synopsis, score)
-      VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(date) DO NOTHING
-    `,
-    args: [date, pick.mal_id, pick.title, imageOf(pick), synopsis, pick.score],
-  });
+  if (row) {
+    // A puzzle picked before wrong answers were stored with it gets them now.
+    const distractors = pickDistractors(pool, rowToChallenge(row).answer, hashStr(date), malIdOf);
+    await db.execute({ sql: 'UPDATE daily_challenges SET distractors = ? WHERE date = ? AND distractors IS NULL', args: [JSON.stringify(distractors), date] });
+  } else {
+    // Never repeats a recent day's answer (see lib/dailyPick.js).
+    const recent = await recentAnswers('daily_challenges', 'mal_id', repeatWindow(pool.length), date);
+    const pick = pickFresh(pool, recent, hashStr(date), (a) => a.mal_id);
+    const synopsis = String(pick.synopsis || '').replace(/\(Source:.*$/is, '').trim().slice(0, 600);
+    const distractors = pickDistractors(pool, pick, hashStr(date), malIdOf);
+    await db.execute({
+      sql: `
+        INSERT INTO daily_challenges (date, mal_id, title, image, synopsis, score, distractors)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(date) DO NOTHING
+      `,
+      args: [date, pick.mal_id, pick.title, imageOf(pick), synopsis, pick.score, JSON.stringify(distractors)],
+    });
+  }
 
   // Re-select rather than trust the local `pick` - if a concurrent request
   // won the race and inserted first, this returns THAT row, so every caller
