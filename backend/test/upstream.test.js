@@ -80,6 +80,16 @@ test('paced calls to one host start at least the gap apart', async () => {
   assert.ok(starts[1] - starts[0] >= 55 && starts[2] - starts[1] >= 55, JSON.stringify(starts));
 });
 
+test('calls queued for a paced host stop waiting once its circuit opens', async () => {
+  reply = status(503);
+  const started = Date.now();
+  const results = await Promise.allSettled(Array.from({ length: 12 }, () => upstreamFetch(`${base}/queued`, { minGapMs: 200 })));
+  const elapsed = Date.now() - started;
+  assert.equal(hits, 5, 'only the calls before the circuit opened went out');
+  assert.equal(results.filter((r) => r.status === 'rejected' && r.reason.circuitOpen).length, 7);
+  assert.ok(elapsed < 1500, `the other seven didn't wait their turn (${elapsed} ms, ~2.2 s if they had)`);
+});
+
 test('stale-while-refresh: an expired value is served at once while one call refreshes it', async () => {
   let version = 1;
   let calls = 0;

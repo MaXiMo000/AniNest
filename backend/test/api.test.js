@@ -1886,6 +1886,27 @@ test('the anime themes list survives an AnimeThemes outage once it has been fetc
   assert.deepEqual(await persistentCached(key, 0, outage), themes, 'stale list is served while the service is down');
 });
 
+test('persistentCached: a slow upstream doesn\'t hold up a stored copy, and still refreshes it', async () => {
+  const { persistentCached } = await import('../src/lib/persistentCache.js');
+  const key = `anime:test:slow-${Date.now()}`;
+  const stored = async () => (await db.execute({ sql: 'SELECT value FROM api_cache WHERE cache_key = ?', args: [key] })).rows[0]?.value;
+  await persistentCached(key, 60_000, async () => ({ v: 1 }));
+  assert.ok(await eventually(async () => (await stored()) === '{"v":1}'));
+
+  let finish;
+  const slowUpstream = () => new Promise((resolve) => { finish = () => resolve({ v: 2 }); });
+  const started = Date.now();
+  assert.deepEqual(await persistentCached(key, 0, slowUpstream), { v: 1 }, 'the stored copy, not a wait');
+  const waited = Date.now() - started;
+  assert.ok(waited >= 1400 && waited < 3000, `answered after ${waited} ms`);
+  finish();
+  assert.ok(await eventually(async () => (await stored()) === '{"v":2}'), 'the slow answer still lands');
+
+  // A definitive "no" removes the copy, so a later slow call can't serve it.
+  await assert.rejects(persistentCached(key, 0, async () => { throw Object.assign(new Error('gone'), { status: 404 }); }), /gone/);
+  assert.equal(await stored(), undefined);
+});
+
 test('free-watch grouping: languages, complete series first, long runs split into ranges', async () => {
   // The frontend has no test runner of its own; this module is deliberately
   // import-free so the backend's runner can exercise it directly.

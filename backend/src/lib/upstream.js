@@ -52,11 +52,12 @@ function settle(s, host, ok, probe) {
   }
 }
 
-// Spaces call starts at least `gapMs` apart for this host.
+// Spaces call starts at least `gapMs` apart for this host. Once the circuit
+// opens, calls still waiting stop waiting (and then fail at once).
 function paced(s, gapMs) {
-  const turn = s.queue.then(() => new Promise((resolve) => {
+  const turn = s.queue.then(() => (isOpen(s) ? undefined : new Promise((resolve) => {
     setTimeout(() => { s.lastStart = Date.now(); resolve(); }, Math.max(0, s.lastStart + gapMs - Date.now()));
-  }));
+  })));
   s.queue = turn;
   return turn;
 }
