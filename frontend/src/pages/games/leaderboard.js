@@ -1,6 +1,7 @@
 import { Games } from '../../lib/gamesApi.js';
 import { Auth } from '../../lib/authStore.js';
 import { escapeHtml, errorHTML, wireRetry, emptyHTML, skeletonRows } from '../../lib/ui.js';
+import { html } from '../../lib/html.js';
 import { BOARDS, boardBySlug, playHrefFor } from '../../lib/gameCatalog.js';
 
 const RANK_MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
@@ -8,10 +9,10 @@ const RANK_MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 function rowHTML(row, index, myUsername) {
   const isMe = myUsername && row.username === myUsername;
   const rank = index + 1;
-  return `
+  return html`
     <li class="leaderboard-row ${isMe ? 'is-me' : ''} ${rank <= 3 ? `is-podium is-rank-${rank}` : ''}">
       <span class="leaderboard-rank">${RANK_MEDAL[rank] || `#${rank}`}</span>
-      <a class="leaderboard-user" href="#/u/${encodeURIComponent(row.username)}">${escapeHtml(row.username)}</a>
+      <a class="leaderboard-user" href="#/u/${encodeURIComponent(row.username)}">${row.username}</a>
       <span class="leaderboard-streak">🔥 ${Number(row.best_streak)}</span>
     </li>`;
 }

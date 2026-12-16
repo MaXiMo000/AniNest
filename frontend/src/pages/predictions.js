@@ -1,6 +1,7 @@
 import { apiGet, apiPost } from '../lib/http.js';
 import { Auth } from '../lib/authStore.js';
 import { escapeHtml, emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 import { powSelectHTML } from '../lib/powSelect.js';
 import { relativeTime } from './tournament.js';
 
@@ -49,10 +50,10 @@ function standingsHTML(d) {
   const me = Auth.get().user?.username;
   const inTop = d.me && d.standings.some((r) => r.username === me);
   return `
-    <ol class="leaderboard-list">${d.standings.map((r) => `
+    <ol class="leaderboard-list">${d.standings.map((r) => html`
       <li class="leaderboard-row ${r.username === me ? 'is-me' : ''}">
         <span class="leaderboard-rank">${RANK_MEDAL[r.rank] || `#${r.rank}`}</span>
-        <a class="leaderboard-user" href="#/u/${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
+        <a class="leaderboard-user" href="#/u/${encodeURIComponent(r.username)}">${r.username}</a>
         <span class="leaderboard-level">${r.picks} pick${r.picks === 1 ? '' : 's'}</span>
         <span class="leaderboard-streak">🔮 ${r.points} pts</span>
       </li>`).join('')}

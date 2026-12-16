@@ -3,6 +3,7 @@ import { Api, imageOf } from '../lib/api.js';
 import { MangaApi } from '../lib/mangaApi.js';
 import { mangaImg } from '../lib/mangaImage.js';
 import { escapeHtml, errorHTML, emptyHTML, wireRetry, badgesRowHTML, xpCardHTML, showToast, skeletonDetail } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 import { profileStats, STATUS_ORDER } from '../lib/profileStats.js';
 import { Auth } from '../lib/authStore.js';
 import { shareButtonHTML, wireShare } from '../lib/share.js';
@@ -23,19 +24,18 @@ async function loadTasteMatch(root, username) {
   }
   if (!slot.isConnected) return;
   const m = res.match;
-  const name = escapeHtml(username);
   if (res.private) return;
   if (!m) {
-    slot.innerHTML = `<div class="taste-match"><p class="muted-note">Add at least ${Number(res.minList)} anime to both your lists to see how your tastes compare.</p></div>`;
+    slot.innerHTML = html`<div class="taste-match"><p class="muted-note">Add at least ${Number(res.minList)} anime to both your lists to see how your tastes compare.</p></div>`;
     return;
   }
-  const titles = (list) => list.map((a) => `<a href="#/anime/${Number(a.mal_id)}">${escapeHtml(a.title)}</a>`).join(', ');
-  slot.innerHTML = `
+  const titles = (list) => list.map((a, i) => html`${i ? ', ' : ''}<a href="#/anime/${Number(a.mal_id)}">${a.title}</a>`);
+  slot.innerHTML = html`
     <div class="taste-match">
       <div class="taste-match-score"><strong>${Number(m.percent)}%</strong> taste match 🎯</div>
-      <p>You and ${name}${m.sharedGenres.length ? ` both lean ${m.sharedGenres.map(escapeHtml).join(', ')}` : ''}${m.shared ? ` · ${Number(m.shared)} shared ${m.shared === 1 ? 'show' : 'shows'}` : ''}.</p>
-      ${m.bothLove.length ? `<p>💞 You both love: ${titles(m.bothLove)}</p>` : ''}
-      ${m.disagree.length ? `<p>⚔️ You disagree on: ${titles(m.disagree)}</p>` : ''}
+      <p>You and ${username}${m.sharedGenres.length ? ` both lean ${m.sharedGenres.join(', ')}` : ''}${m.shared ? ` · ${Number(m.shared)} shared ${m.shared === 1 ? 'show' : 'shows'}` : ''}.</p>
+      ${m.bothLove.length ? html`<p>💞 You both love: ${titles(m.bothLove)}</p>` : ''}
+      ${m.disagree.length ? html`<p>⚔️ You disagree on: ${titles(m.disagree)}</p>` : ''}
     </div>`;
 }
 
@@ -139,40 +139,28 @@ function dashboardHTML(favorites) {
     </section>`;
 }
 
-function reviewRowHTML(r, anime) {
+// One of the user's reviews, linking to the anime or manga it's about.
+function reviewRowHTML(r, { href, title, img }) {
   const date = new Date(r.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const title = anime?.title || `Anime #${r.mal_id}`;
-  const img = anime ? imageOf(anime) : '';
-  return `
-    <a class="review-card review-row-link" href="#/anime/${r.mal_id}">
-      ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" class="review-row-cover" />` : ''}
+  return html`
+    <a class="review-card review-row-link" href="${href}">
+      ${img ? html`<img src="${img}" alt="" loading="lazy" class="review-row-cover" />` : ''}
       <div class="review-row-body">
         <div class="review-head">
           <span class="badge-score small">${r.rating}</span>
-          <strong>${escapeHtml(title)}</strong>
-          <span class="review-date">${escapeHtml(date)}</span>
+          <strong>${title}</strong>
+          <span class="review-date">${date}</span>
         </div>
-        ${r.body ? `<p class="review-body">${escapeHtml(r.body)}</p>` : ''}
+        ${r.body ? html`<p class="review-body">${r.body}</p>` : ''}
       </div>
     </a>`;
 }
 
-function mangaReviewRowHTML(r, manga) {
-  const date = new Date(r.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const img = mangaImg(manga?.coverImage);
-  return `
-    <a class="review-card review-row-link" href="#/manga/${encodeURIComponent(r.manga_id)}">
-      ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" class="review-row-cover" />` : ''}
-      <div class="review-row-body">
-        <div class="review-head">
-          <span class="badge-score small">${r.rating}</span>
-          <strong>${escapeHtml(manga?.title || 'A manga')}</strong>
-          <span class="review-date">${escapeHtml(date)}</span>
-        </div>
-        ${r.body ? `<p class="review-body">${escapeHtml(r.body)}</p>` : ''}
-      </div>
-    </a>`;
-}
+// The avatar letter, name and join date at the top of a profile.
+const headHTML = (user, joined) => html`
+  <div class="account-avatar">${user.username[0]?.toUpperCase() || '?'}</div>
+  <h1 class="detail-title profile-name">${user.username}</h1>
+  ${joined ? html`<p class="section-sub">Member since ${joined}</p>` : ''}`;
 
 export async function renderProfile(root, username) {
   root.innerHTML = skeletonDetail('Loading profile');
@@ -197,9 +185,7 @@ export async function renderProfile(root, username) {
   if (data.private) {
     root.innerHTML = `
       <div class="account-page">
-        <div class="account-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</div>
-        <h1 class="detail-title profile-name">${escapeHtml(user.username)}</h1>
-        ${joined ? `<p class="section-sub">Member since ${escapeHtml(joined)}</p>` : ''}
+        ${headHTML(user, joined)}
         ${followHTML(data.follows, user.username)}
         ${xpCardHTML(xp)}
         ${badgesRowHTML(badges)}
@@ -229,9 +215,7 @@ export async function renderProfile(root, username) {
 
   root.innerHTML = `
     <div class="account-page">
-      <div class="account-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</div>
-      <h1 class="detail-title profile-name">${escapeHtml(user.username)}</h1>
-      ${joined ? `<p class="section-sub">Member since ${escapeHtml(joined)}</p>` : ''}
+      ${headHTML(user, joined)}
       <div class="hero-actions profile-actions profile-actions--16">
         <span class="stat-pill">💖 ${favorites.length} favorite${favorites.length === 1 ? '' : 's'}</span>
         <span class="stat-pill">💬 ${reviews.length + mangaReviews.length} review${reviews.length + mangaReviews.length === 1 ? '' : 's'}</span>
@@ -256,14 +240,20 @@ export async function renderProfile(root, username) {
     <section class="section">
       <div class="section-head"><h2 class="section-title">💬 Reviews</h2></div>
       ${shownReviews.length
-        ? shownReviews.map((r) => reviewRowHTML(r, animeByMalId.get(r.mal_id))).join('')
+        ? shownReviews.map((r) => {
+          const anime = animeByMalId.get(r.mal_id);
+          return reviewRowHTML(r, { href: `#/anime/${Number(r.mal_id)}`, title: anime?.title || `Anime #${Number(r.mal_id)}`, img: anime ? imageOf(anime) : '' });
+        }).join('')
         : emptyHTML('No reviews yet.', '📝')}
     </section>
 
     ${shownMangaReviews.length ? `
     <section class="section">
       <div class="section-head"><h2 class="section-title">📖 Manga Reviews</h2></div>
-      ${shownMangaReviews.map((r) => mangaReviewRowHTML(r, mangaById.get(r.manga_id))).join('')}
+      ${shownMangaReviews.map((r) => {
+    const manga = mangaById.get(r.manga_id);
+    return reviewRowHTML(r, { href: `#/manga/${encodeURIComponent(r.manga_id)}`, title: manga?.title || 'A manga', img: mangaImg(manga?.coverImage) });
+  }).join('')}
     </section>` : ''}
   `;
   wireShare(root, { kind: 'u', id: user.username, title: `${user.username} on AniNest` });

@@ -4,6 +4,7 @@ import { Import } from '../lib/importApi.js';
 import { Users } from '../lib/usersApi.js';
 import { navigate } from '../lib/router.js';
 import { escapeHtml, showToast, badgesRowHTML, xpCardHTML } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 import { apiGet, apiPost, API_BASE } from '../lib/http.js';
 
 // Private .ics feed of airing times for everything you're Watching
@@ -344,9 +345,9 @@ export function renderAccount(root) {
 
   root.innerHTML = `
     <div class="account-page">
-      <div class="account-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</div>
-      <h1 class="detail-title account-name">${escapeHtml(user.username)}</h1>
-      <p class="sub">${escapeHtml(user.email)}${user.emailVerified ? ' <span class="verified-tag" title="Email confirmed">✓ confirmed</span>' : ''}</p>
+      ${html`<div class="account-avatar">${user.username[0]?.toUpperCase() || '?'}</div>
+      <h1 class="detail-title account-name">${user.username}</h1>
+      <p class="sub">${user.email}${user.emailVerified ? html` <span class="verified-tag" title="Email confirmed">✓ confirmed</span>` : ''}</p>`}
       <div id="verify-banner"></div>
       ${joined ? `<p class="section-sub">Member since ${escapeHtml(joined)}</p>` : ''}
       <div class="hero-actions account-actions account-actions--loose">

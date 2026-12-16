@@ -1,6 +1,7 @@
 import { Users } from '../lib/usersApi.js';
 import { Auth } from '../lib/authStore.js';
-import { escapeHtml, errorHTML, wireRetry, emptyHTML, skeletonRows } from '../lib/ui.js';
+import { errorHTML, wireRetry, emptyHTML, skeletonRows } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 
 const RANK_MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
@@ -9,11 +10,11 @@ const RANK_MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 function rowHTML(row, index, myUsername) {
   const isMe = myUsername && row.username === myUsername;
   const rank = index + 1;
-  return `
+  return html`
     <li class="leaderboard-row ${isMe ? 'is-me' : ''}">
       <span class="leaderboard-rank">${RANK_MEDAL[rank] || `#${rank}`}</span>
-      <a class="leaderboard-user" href="#/u/${encodeURIComponent(row.username)}">${escapeHtml(row.username)}</a>
-      <span class="leaderboard-level">LV ${row.level} · ${escapeHtml(row.title)}</span>
+      <a class="leaderboard-user" href="#/u/${encodeURIComponent(row.username)}">${row.username}</a>
+      <span class="leaderboard-level">LV ${row.level} · ${row.title}</span>
       <span class="leaderboard-streak">⭐ ${row.xp.toLocaleString()} XP</span>
     </li>`;
 }

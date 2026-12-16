@@ -3,6 +3,7 @@ import { Favorites } from './store.js';
 import { MangaFavorites } from './mangaStore.js';
 import { mangaImg } from './mangaImage.js';
 import { navigate } from './router.js';
+import { escapeHtml } from './html.js';
 
 // Shared between the detail page (setting a status) and the library page
 // (filtering/displaying by it) so both use identical labels/emoji.
@@ -22,14 +23,8 @@ export const READ_STATUSES = [
   { value: 'dropped', emoji: '❌', label: 'Dropped' },
 ];
 
-export function escapeHtml(str = '') {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+// Re-exported so the many pages that import it from here keep working.
+export { escapeHtml };
 
 // Shared between the public profile and the account page - both display
 // the same server-computed badge list (see backend/src/lib/badges.js) the

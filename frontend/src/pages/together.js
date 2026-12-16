@@ -3,6 +3,7 @@ import { Auth } from '../lib/authStore.js';
 import { imageOf } from '../lib/api.js';
 import { navigate } from '../lib/router.js';
 import { animeCard, escapeHtml, emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 
 // Watch Together (backend/src/routes/rooms.js): a room code, friends join
 // signed in or as guests, everyone swipes, and the room shows the picks that
@@ -75,7 +76,7 @@ function joinHTML() {
       <section class="together-box">
         <h2>Join this room</h2>
         <p class="muted-note">Your list tells the room what you like, and anything you've already watched won't come up.</p>
-        <button id="join-me" class="btn-pow btn-pow--pink">JOIN AS ${escapeHtml(user.username.toUpperCase())}</button>
+        ${html`<button id="join-me" class="btn-pow btn-pow--pink">JOIN AS ${user.username.toUpperCase()}</button>`}
       </section>`;
   }
   return `
@@ -132,7 +133,7 @@ function roomHTML(room, code, myVotes) {
       <button id="copy-room" class="chip">📋 Copy link</button>
     </div>
     <div class="vibe-chips" aria-label="Who's here">
-      ${room.members.map((m) => `<span class="vibe-chip">${m.guest ? '🙂' : '👤'} ${escapeHtml(m.name)} · ${Number(m.votes)} swipe${Number(m.votes) === 1 ? '' : 's'}</span>`).join('')}
+      ${room.members.map((m) => html`<span class="vibe-chip">${m.guest ? '🙂' : '👤'} ${m.name} · ${Number(m.votes)} swipe${Number(m.votes) === 1 ? '' : 's'}</span>`).join('')}
     </div>
     <div class="together-grid">
       ${myVotes ? `

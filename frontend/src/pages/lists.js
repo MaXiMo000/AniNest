@@ -1,7 +1,8 @@
 import { apiDelete, apiGet, apiPost } from '../lib/http.js';
 import { Auth } from '../lib/authStore.js';
 import { navigate } from '../lib/router.js';
-import { escapeHtml, emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
+import { emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
+import { html, raw } from '../lib/html.js';
 import { shareButtonHTML, wireShare } from '../lib/share.js';
 
 // Custom lists (backend/src/routes/lists.js): named, ordered, shareable lists
@@ -10,12 +11,12 @@ import { shareButtonHTML, wireShare } from '../lib/share.js';
 
 export function listCardHTML(l) {
   const covers = l.covers.slice(0, 4);
-  return `
-    <a class="list-card" href="#/list/${l.id}">
+  return html`
+    <a class="list-card" href="#/list/${Number(l.id)}">
       <div class="list-card-covers">${covers.length
-    ? covers.map((c) => `<img src="${escapeHtml(c)}" alt="" loading="lazy" />`).join('')
-    : '<span aria-hidden="true">📋</span>'}</div>
-      <strong>${escapeHtml(l.name)}</strong>
+    ? covers.map((c) => html`<img src="${c}" alt="" loading="lazy" />`)
+    : html`<span aria-hidden="true">📋</span>`}</div>
+      <strong>${l.name}</strong>
       <span class="section-sub">${l.count} anime</span>
     </a>`;
 }
@@ -62,48 +63,49 @@ export async function renderMyLists(root) {
 }
 
 function itemHTML(item, i, list) {
-  return `
-    <li class="list-item" data-id="${item.mal_id}">
+  const id = Number(item.mal_id);
+  return html`
+    <li class="list-item" data-id="${id}">
       ${list.mine
-    ? `<span class="list-rank list-drag" data-drag title="Drag to reorder" aria-hidden="true"><span class="list-grip">⠿</span>${i + 1}</span>`
-    : `<span class="list-rank">${i + 1}</span>`}
-      ${item.image ? `<img src="${escapeHtml(item.image)}" alt="" loading="lazy" />` : '<div class="duel-cover"></div>'}
+    ? html`<span class="list-rank list-drag" data-drag title="Drag to reorder" aria-hidden="true"><span class="list-grip">⠿</span>${i + 1}</span>`
+    : html`<span class="list-rank">${i + 1}</span>`}
+      ${item.image ? html`<img src="${item.image}" alt="" loading="lazy" />` : html`<div class="duel-cover"></div>`}
       <div class="duel-body">
-        <a class="duel-song" href="#/anime/${item.mal_id}">${escapeHtml(item.title)}</a>
+        <a class="duel-song" href="#/anime/${id}">${item.title}</a>
         ${list.mine
-    ? `<input class="list-input list-note" data-note="${item.mal_id}" maxlength="200" placeholder="Add a note" value="${escapeHtml(item.note || '')}" aria-label="Note for ${escapeHtml(item.title)}" />`
-    : (item.note ? `<p class="list-note-text">${escapeHtml(item.note)}</p>` : '')}
+    ? html`<input class="list-input list-note" data-note="${id}" maxlength="200" placeholder="Add a note" value="${item.note || ''}" aria-label="Note for ${item.title}" />`
+    : (item.note ? html`<p class="list-note-text">${item.note}</p>` : '')}
       </div>
-      ${list.mine ? `
+      ${list.mine ? html`
       <div class="list-item-tools">
-        <button class="chip" data-move="-1" data-id="${item.mal_id}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button>
-        <button class="chip" data-move="1" data-id="${item.mal_id}" ${i === list.items.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button>
-        <button class="chip" data-remove="${item.mal_id}" aria-label="Remove">✕</button>
+        <button class="chip" data-move="-1" data-id="${id}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">▲</button>
+        <button class="chip" data-move="1" data-id="${id}" ${i === list.items.length - 1 ? 'disabled' : ''} aria-label="Move down">▼</button>
+        <button class="chip" data-remove="${id}" aria-label="Remove">✕</button>
       </div>` : ''}
     </li>`;
 }
 
 function listPageHTML(list) {
-  return `
+  return html`
     <div class="section-head">
-      <h1 class="section-title">📋 ${escapeHtml(list.name)}</h1>
-      <span class="section-sub">A list by <a href="#/u/${encodeURIComponent(list.owner)}">${escapeHtml(list.owner)}</a> · ${list.items.length} anime · ${list.followers} follower${list.followers === 1 ? '' : 's'}</span>
+      <h1 class="section-title">📋 ${list.name}</h1>
+      <span class="section-sub">A list by <a href="#/u/${encodeURIComponent(list.owner)}">${list.owner}</a> · ${list.items.length} anime · ${list.followers} follower${list.followers === 1 ? '' : 's'}</span>
     </div>
-    ${list.description ? `<p class="speech-bubble">${escapeHtml(list.description)}</p>` : ''}
+    ${list.description ? html`<p class="speech-bubble">${list.description}</p>` : ''}
     <div class="hero-actions" style="margin-bottom:14px">
-      ${shareButtonHTML()}
-      ${!list.mine && Auth.get().user ? `<button class="btn-pow ${list.following ? 'btn-pow--outline' : 'btn-pow--pink'}" id="list-follow" aria-pressed="${list.following}">${list.following ? '✓ FOLLOWING' : '➕ FOLLOW'}</button>` : ''}
-      ${list.mine ? '<button class="btn-pow btn-pow--outline" id="list-edit">✏️ EDIT</button><button class="btn-pow btn-pow--outline" id="list-delete">🗑️ DELETE</button>' : ''}
+      ${raw(shareButtonHTML())}
+      ${!list.mine && Auth.get().user ? html`<button class="btn-pow ${list.following ? 'btn-pow--outline' : 'btn-pow--pink'}" id="list-follow" aria-pressed="${list.following}">${list.following ? '✓ FOLLOWING' : '➕ FOLLOW'}</button>` : ''}
+      ${list.mine ? html`<button class="btn-pow btn-pow--outline" id="list-edit">✏️ EDIT</button><button class="btn-pow btn-pow--outline" id="list-delete">🗑️ DELETE</button>` : ''}
     </div>
-    ${list.mine ? `
+    ${list.mine ? html`
     <form id="list-edit-form" class="list-edit" hidden>
-      <input name="name" maxlength="60" required class="list-input" value="${escapeHtml(list.name)}" aria-label="List name" />
-      <textarea name="description" maxlength="300" class="list-input" rows="2" placeholder="What’s this list about? (optional)" aria-label="Description">${escapeHtml(list.description || '')}</textarea>
+      <input name="name" maxlength="60" required class="list-input" value="${list.name}" aria-label="List name" />
+      <textarea name="description" maxlength="300" class="list-input" rows="2" placeholder="What’s this list about? (optional)" aria-label="Description">${list.description || ''}</textarea>
       <button class="btn-pow btn-pow--pink" type="submit">SAVE</button>
     </form>` : ''}
     ${list.items.length
-    ? `<ol class="list-items">${list.items.map((item, i) => itemHTML(item, i, list)).join('')}</ol>`
-    : emptyHTML(list.mine ? 'Nothing here yet. Use “Add to list” on any anime page.' : 'This list is empty.', '📋')}`;
+    ? html`<ol class="list-items">${list.items.map((item, i) => itemHTML(item, i, list))}</ol>`
+    : raw(emptyHTML(list.mine ? 'Nothing here yet. Use “Add to list” on any anime page.' : 'This list is empty.', '📋'))}`;
 }
 
 // Drag an item by its number to reorder (mouse, pen or touch: pointer
@@ -226,8 +228,8 @@ export function wireAddToList(root, anime) {
     panel.innerHTML = loadingHTML('');
     let lists = [];
     try { ({ lists } = await apiGet('/api/lists/mine')); } catch { /* the new-list form still works */ }
-    panel.innerHTML = `
-      ${lists.map((l) => `<button type="button" class="chip" data-list="${l.id}">${escapeHtml(l.name)}</button>`).join('')}
+    panel.innerHTML = html`
+      ${lists.map((l) => html`<button type="button" class="chip" data-list="${Number(l.id)}">${l.name}</button>`)}
       <form class="add-to-list-new">
         <input name="name" maxlength="60" required placeholder="New list…" aria-label="New list name" class="list-input" />
         <button class="chip" type="submit">➕</button>

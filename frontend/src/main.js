@@ -3,7 +3,8 @@ import { renderHome } from './pages/home.js';
 import { renderFavorites } from './pages/favorites.js';
 import { renderAccount } from './pages/account.js';
 import { renderMangaFavorites } from './pages/mangaFavorites.js';
-import { wireCardEvents, wireMangaCardEvents, updateFavCount, updateMangaFavCount, emptyHTML, escapeHtml, loadingHTML } from './lib/ui.js';
+import { wireCardEvents, wireMangaCardEvents, updateFavCount, updateMangaFavCount, emptyHTML, loadingHTML } from './lib/ui.js';
+import { html } from './lib/html.js';
 import { Favorites } from './lib/store.js';
 import { MangaFavorites } from './lib/mangaStore.js';
 import { Auth } from './lib/authStore.js';
@@ -131,7 +132,7 @@ const headerBell = document.getElementById('header-bell');
 function renderAuthArea() {
   const { user } = Auth.get();
   authArea.innerHTML = user
-    ? `<a href="#/account" class="user-chip" data-route="/account"><span class="user-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</span><span class="user-name">${escapeHtml(user.username)}</span><span class="user-sub">View account</span></a>`
+    ? html`<a href="#/account" class="user-chip" data-route="/account"><span class="user-avatar">${user.username[0]?.toUpperCase() || '?'}</span><span class="user-name">${user.username}</span><span class="user-sub">View account</span></a>`
     : `<span class="auth-links"><a href="#/login">Log In</a><a href="#/register" class="btn-pow btn-pow--sm">Sign Up</a></span>`;
   // Outside the nav, so it stays in the top bar on phones too.
   headerBell.innerHTML = user
