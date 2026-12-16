@@ -82,8 +82,9 @@ The free plan puts the backend to sleep after 15 idle minutes, and its in-proces
 the Sunday digest, prediction reminders, free-episode link checks and cache warm-up.
 
 1. In Render, open **aninest-backend > Environment** and copy the generated `JOBS_TOKEN`.
-2. In GitHub, open **Settings > Secrets and variables > Actions**. Add the secret `JOBS_TOKEN` with that value, and the
-   variable `JOBS_URL` set to `https://aninest-backend.onrender.com/api/jobs/run`.
+2. In GitHub, open **Settings > Secrets and variables > Actions** (repository level, not an environment). Add the
+   repository secret `JOBS_TOKEN` with that value, and `JOBS_URL` set to
+   `https://aninest-backend.onrender.com/api/jobs/run`, as a repository variable or secret.
 3. Run **Scheduled jobs** once from the **Actions** tab. Its log lists what each job did.
 
 Each wake keeps the service up for about 15 minutes, so this uses roughly 60 of the plan's 750 monthly hours. GitHub pauses
