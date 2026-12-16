@@ -1,14 +1,12 @@
 import { logger } from './logger.js';
 import * as animeSource from './animeSource.js';
 
-// Keeps the most-visited anime pages fast: every WARM_EVERY_MS, the details of
-// the top and currently-airing shows are fetched into the caches (in memory,
-// and api_cache in the database, which survives restarts), so a first visit
-// doesn't wait on AniList or Jikan. Paced one show at a time. Off in tests and
+// Keeps the most-visited anime pages fast: twice a day (lib/jobs.js), the
+// details of the top and currently-airing shows are fetched into the caches
+// (in memory, and api_cache in the database, which survives restarts), so a
+// first visit doesn't wait on AniList or Jikan. Paced one show at a time. Off
 // with WARM_CACHE=off.
 
-const WARM_EVERY_MS = 12 * 60 * 60 * 1000;
-const FIRST_RUN_MS = 5 * 60 * 1000;
 const PACE_MS = 1500;
 const LIMIT = 60;
 
@@ -42,13 +40,4 @@ export async function warmPopular(limit = LIMIT) {
     await sources.pause(PACE_MS);
   }
   return warmed;
-}
-
-export function startCacheWarmup() {
-  if (process.env.NODE_ENV === 'test' || process.env.WARM_CACHE === 'off') return;
-  const run = () => warmPopular()
-    .then((n) => logger.info({ warmed: n }, 'cache warm-up done'))
-    .catch((err) => logger.error({ err }, 'cache warm-up failed'));
-  setTimeout(run, FIRST_RUN_MS).unref();
-  setInterval(run, WARM_EVERY_MS).unref();
 }

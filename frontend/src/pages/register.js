@@ -22,7 +22,7 @@ function loadTurnstileScript() {
 
 export function renderRegister(root) {
   document.title = 'Create Account — AniNest';
-  if (Auth.get().user) { navigate('#/account'); return; }
+  if (Auth.get().user) { navigate('/account'); return; }
 
   root.innerHTML = `
     <div class="auth-page">
@@ -49,9 +49,10 @@ export function renderRegister(root) {
           <input id="confirm" name="confirm" type="password" autocomplete="new-password" required />
         </div>
         ${TURNSTILE_SITE_KEY ? '<div class="turnstile-wrap"><div id="turnstile-widget"></div></div>' : ''}
+        <p class="form-hint auth-consent">By creating an account you agree to the <a href="/terms">Terms of Use</a> and the <a href="/privacy">Privacy Policy</a>.</p>
         <button type="submit" class="btn-pow btn-pow--pink" style="width:100%">CREATE ACCOUNT</button>
       </form>
-      <p class="auth-switch">Already have an account? <a href="#/login">Log in</a></p>
+      <p class="auth-switch">Already have an account? <a href="/login">Log in</a></p>
     </div>
   `;
 
@@ -98,7 +99,7 @@ export function renderRegister(root) {
     try {
       await Auth.register(username, email, password, turnstileToken);
       showToast('Account created! Welcome to AniNest.');
-      navigate('#/');
+      navigate('/');
     } catch (err) {
       errBox.innerHTML = `<div class="form-error">💥 ${escapeHtml(err.message || 'Registration failed.')}</div>`;
       submitBtn.disabled = false;

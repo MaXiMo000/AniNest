@@ -54,13 +54,13 @@ export function setVibeSources(sources) {
   search = sources || { vibe: anilistVibeSearch, like: anilistLikeCandidates };
 }
 
-export async function vibeSearch(query) {
+export async function vibeSearch(query, who) {
   let v = parseVibe(query);
   let source = 'rules';
   // Words the rules didn't know: let the optional AI reader (lib/vibeAi.js)
   // read the whole request instead. null (off, failed, over budget) keeps v1.
   if (v.unknown.length) {
-    const ai = await aiParseVibe(query);
+    const ai = await aiParseVibe(query, who);
     if (ai && !isEmptyVibe(ai)) { v = ai; source = 'ai'; }
   }
   const parsed = { chips: v.chips, unknown: v.unknown, source };
@@ -93,5 +93,5 @@ export async function vibeSearch(query) {
       })
       .filter(Boolean);
     return { parsed, like: likeNote, data, understood: true };
-  });
+  }, { stale: true });
 }

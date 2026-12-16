@@ -52,7 +52,7 @@ export function readOriginalHTML(malId) {
         <span class="section-sub">${escapeHtml(links[0].note)} Free and public domain, right here.</span>
       </div>
       <div class="classic-link-row">${links.flatMap((l) => l.books).map(([id, title, author]) => `
-        <a class="classic-link" href="#/read/${id}">
+        <a class="classic-link" href="/read/${id}">
           <img src="${cover(id)}" alt="" loading="lazy" />
           <span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(author)} · Read free →</small></span>
         </a>`).join('')}</div>
@@ -64,7 +64,7 @@ export function watchAnimeHTML(bookId) {
   const links = animeForBook(bookId);
   if (!links.length) return '';
   return `
-    <p class="reader-anime">📺 On screen: ${links.flatMap((l) => l.anime).map(([id, title]) => `<a href="#/anime/${id}">${escapeHtml(title)}</a>`).join(', ')}.
+    <p class="reader-anime">📺 On screen: ${links.flatMap((l) => l.anime).map(([id, title]) => `<a href="/anime/${id}">${escapeHtml(title)}</a>`).join(', ')}.
       <span class="muted-note">${escapeHtml(links[0].note)}</span></p>`;
 }
 
@@ -79,7 +79,7 @@ export function animeToPageHTML() {
       <div class="classic-link-row">${CLASSIC_LINKS.map((l) => {
     const [id, title] = l.books[0];
     return `
-        <a class="classic-link" href="#/read/${id}">
+        <a class="classic-link" href="/read/${id}">
           <img src="${cover(id)}" alt="" loading="lazy" />
           <span><strong>${escapeHtml(title)}</strong><small>📺 ${escapeHtml(l.anime[0][1])}</small></span>
         </a>`;

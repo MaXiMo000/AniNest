@@ -14,6 +14,7 @@
 // from a manga's title - see frontend's mangaDetail.js "Read For Free" box.
 import { cached } from './cache.js';
 import { persistentCached } from './persistentCache.js';
+import { upstreamFetch } from './upstream.js';
 
 const BASE = 'https://api.mangadex.org';
 
@@ -24,23 +25,9 @@ const TTL = {
 
 // MangaDex enforces a hard global rate limit and, unlike trace.moe/
 // AnimeThemes (one-shot lookups), this lib gets hit on every browse-page
-// keystroke/paginate - shares Jikan's shared-pacer treatment (jikan.js)
-// rather than firing requests unpaced.
+// keystroke/paginate - shares Jikan's paced treatment (jikan.js) rather
+// than firing requests unpaced.
 const MIN_GAP_MS = 300;
-let queue = Promise.resolve();
-let lastCallAt = 0;
-
-function scheduled(fn) {
-  const run = () => {
-    const wait = Math.max(0, MIN_GAP_MS - (Date.now() - lastCallAt));
-    return new Promise((resolve) => setTimeout(resolve, wait)).then(() => {
-      lastCallAt = Date.now();
-      return fn();
-    });
-  };
-  queue = queue.then(run, run);
-  return queue;
-}
 
 // MangaDex's API rules forbid spoofed browser User-Agents and block them
 // (a 302/403 from its edge); an honest app name with a contact URL is accepted.
@@ -53,15 +40,13 @@ async function mangadexGet(path, searchParams) {
   const url = new URL(BASE + path);
   for (const [k, v] of searchParams) url.searchParams.append(k, v);
 
-  return scheduled(async () => {
-    const res = await fetch(url, { headers: HEADERS });
-    if (!res.ok) {
-      const err = new Error(`MangaDex error ${res.status} on ${path}`);
-      err.status = res.status;
-      throw err;
-    }
-    return res.json();
-  });
+  const res = await upstreamFetch(url.href, { headers: HEADERS, minGapMs: MIN_GAP_MS });
+  if (!res.ok) {
+    const err = new Error(`MangaDex error ${res.status} on ${path}`);
+    err.status = res.status;
+    throw err;
+  }
+  return res.json();
 }
 
 // Content safety: MangaDex's contentRating is one of safe/suggestive/
@@ -160,7 +145,7 @@ export function mangaSearch({ q, tags, demographic, status, sort, origin, year, 
 
     const json = await mangadexGet('/manga', params);
     return { data: (json.data || []).map(normalizeManga), total: json.total || 0 };
-  });
+  }, { stale: true });
 }
 
 // The latest-chapter id MangaDex reports for each of up to 100 manga, from the
@@ -180,6 +165,8 @@ export function mangaById(id) {
   // (lib/persistentCache.js) - but never past a definitive 404, which is how
   // the content-rating safety check below rejects an unsafe title.
   // v2: stored copies from before English titles were preferred are skipped.
+  // No stale serving from memory either: a re-rated title is rejected on the
+  // very next request.
   return cached(`manga:full:${id}`, TTL.detail, () => persistentCached(`manga:full:v2:${id}`, 24 * 60 * 60 * 1000, async () => {
     const params = [['includes[]', 'cover_art'], ['includes[]', 'author']];
     const json = await mangadexGet(`/manga/${id}`, params);

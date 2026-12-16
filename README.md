@@ -53,7 +53,7 @@ Full stack with no framework on either side: a Vite + vanilla JS single-page app
 - Visual novels from VNDB, including complete official freeware.
 
 **Community and gamification**
-- Accounts, public profiles (`#/u/<username>`) and achievement badges (including daily-win, game-variety and per-game
+- Accounts, public profiles (`/u/<username>`) and achievement badges (including daily-win, game-variety and per-game
   mastery badges).
 - **XP and levels** earned from your activity (favorites, reviews, completions, game streaks, daily challenges, approved
   links), with a global **XP leaderboard**.
@@ -67,7 +67,7 @@ Full stack with no framework on either side: a Vite + vanilla JS single-page app
   - **Name That Opening** (12-second clips from AnimeThemes), **Timeline** (sort by release year), **Emoji Plot**,
     **Cast Call** (main cast and voice actors), **Studio Match** and **Source Material**.
   - **Taste Quiz**: 8 questions drawn from 33, a taste persona and three picks with reasons.
-  - **My Game Stats** (`#/games/stats`): plays, bests, averages, weekly bests, ranks and recent-run sparklines.
+  - **My Game Stats** (`/games/stats`): plays, bests, averages, weekly bests, ranks and recent-run sparklines.
 - **Profile taste dashboard**: completion rate, estimated time watched, watch status and top genres.
 - **Light and dark themes** (toggle in the header).
 - **Notifications**: a header bell for new free episodes of anime you follow and new chapters of manga you're reading.
@@ -81,7 +81,7 @@ Also: installable as a PWA, works on phones, and the site stays up when an upstr
 
 | | |
 |---|---|
-| Frontend | Vite, vanilla JS modules, hash router, hand-written CSS, `vite-plugin-pwa` |
+| Frontend | Vite, vanilla JS modules, a History API router with real page URLs, hand-written CSS, `vite-plugin-pwa` |
 | Backend | Node 22+, Express, `zod`, `helmet`, `express-rate-limit`, `bcryptjs`, `pino` |
 | Database | SQLite through `@libsql/client`: a local file in development, [Turso](https://turso.tech) in production |
 | Data | [AniList](https://anilist.co), [Jikan](https://jikan.moe), [MangaDex](https://mangadex.org), [AnimeThemes](https://animethemes.moe), [trace.moe](https://trace.moe), [Project Gutenberg](https://www.gutenberg.org), [LibriVox](https://librivox.org), YouTube Data API |
@@ -91,12 +91,16 @@ Also: installable as a PWA, works on phones, and the site stays up when an upstr
 
 ```
 AniNest/
-  frontend/          Vite SPA (src/main.js, src/lib, src/pages)
-  backend/           Express API (src/app.js, src/server.js, src/lib, src/routes, src/middleware)
-    test/            integration test suite (node:test)
-  render.yaml        Render Blueprint for both services
-  DEPLOY.md          deployment guide
-  SECURITY.md        how to report a vulnerability
+  frontend/            Vite SPA (src/main.js, src/lib, src/pages)
+    test/              unit tests (Vitest)
+    e2e/               browser smoke tests (Playwright) against a mocked API
+  backend/             Express API (src/app.js, src/server.js, src/lib, src/routes, src/middleware)
+    src/migrations/    numbered SQL migrations, applied in order on boot (src/lib/migrate.js)
+    test/              integration tests and the outage drill (node:test)
+  .github/workflows/   CI, and the scheduled run of background jobs (jobs.yml)
+  render.yaml          Render Blueprint for both services
+  DEPLOY.md            deployment guide
+  SECURITY.md          how to report a vulnerability
 ```
 
 ## Running locally
@@ -126,7 +130,8 @@ username to `ADMIN_USERNAMES` after registering and restart the backend. Set `YO
 ## Testing
 
 ```bash
-cd backend && npm test          # API integration tests
+cd backend && npm test          # API integration tests, migrations and the outage drill
+cd backend && npm run drill     # just the outage drill, with its report
 cd frontend && npm test         # frontend unit tests (Vitest)
 cd frontend && npm run test:e2e # browser smoke tests (Playwright)
 ```
@@ -139,26 +144,58 @@ The backend integration tests run against a real, temporary database, using only
 auth lifecycle, CSRF, validation, SQL-injection and XSS attempts, rate limits, per-account isolation, favorites, reviews, manga,
 free-episode submission and review, the import title parser and matcher, admin gating, XP, game-run checks, notifications and the
 persistent cache. Live third-party APIs are deliberately not called, so the suite stays deterministic and doesn't use up shared quotas.
+A migration test loads the schema the last release before migrations left behind and checks the migrations adopt it unchanged.
 
 ## How the data layer stays reliable
 
 The browser only talks to AniNest's own API, and only the backend calls third-party services:
 
 - **Fallbacks**: anime data comes from AniList first, and Jikan (MyAnimeList) takes over when AniList fails.
-- **Two caches**: an in-memory cache absorbs repeat traffic. A database-backed cache keeps the last good copy of detail pages,
-  rankings, schedules and theme lists. When an upstream is down, visitors get that copy instead of an error page.
+- **Timeouts and circuit breakers**: every outbound call goes through one helper (`backend/src/lib/upstream.js`) with a hard
+  timeout (8 s by default) and a breaker per host: after five failures in a row, calls to that host fail at once for 30 s, then
+  one trial call decides whether it is back. Hosts with a shared rate limit (Jikan, MangaDex) are paced there too.
+- **Two caches**: an in-memory cache absorbs repeat traffic and, once an entry expires, serves it while one call refreshes it.
+  A database-backed cache keeps the last good copy of detail pages, rankings, schedules and theme lists. When a provider is
+  down visitors get that copy, and when it is slow they get it after 1.5 s while the call finishes in the background.
 - **Rate-limit aware**: bulk imports are paced to AniList's 30 requests a minute and pause on `429 Retry-After`.
 - **Degrades per section**: if the OP/ED service is down, only the jukebox shows "temporarily unavailable" and the rest of the page loads.
+- **Background jobs that survive sleep**: the free plan stops the server after 15 idle minutes, so a scheduled GitHub Action
+  calls `POST /api/jobs/run` every three hours to wake it and run whatever is due (chapter checks, the weekly digest,
+  reminders, link checks, cache warm-up). A table of last runs keeps the two triggers from overlapping.
+
+### Outage drill
+
+`npm run drill` runs the real app against simulated providers: ordinary traffic fills the caches, every stored copy is aged
+by a week, and the same visitor traffic (300 requests, 10 at a time) is replayed while every provider is down. Latest run:
+
+| Outage | All requests answered | Pages visited before | Searches made before | p50 | p95 | Calls to providers |
+|---|---|---|---|---|---|---|
+| Every provider hangs, server already running | 88.3% | 100% | 100% | 6 ms | 1.5 s | 61 |
+| Every provider refuses connections, server just woke | 73.7% | 100% | 0% | 13 ms | 1.0 s | 20 |
+| Every provider answers 503, server just woke | 73.7% | 100% | 0% | 15 ms | 1.0 s | 20 |
+| Every provider hangs, server just woke | 73.7% | 100% | 0% | 5 ms | 1.5 s | 53 |
+
+The requests that go unanswered are pages nobody had opened before the outage, and, after a restart, free-text searches,
+which are kept in memory only. Without timeouts, one hanging provider held each request for up to five minutes (Node's
+default wait for response headers).
 
 ## Security
 
-Hashed passwords, hashed session tokens in httpOnly cookies, CSRF protection, optional two-factor login, email
-verification, rate limits, validated input, a strict Content-Security-Policy, and ranked games scored on the server.
+Hashed passwords, hashed session tokens in httpOnly cookies kept out of the logs, CSRF protection, optional two-factor
+login, email verification, rate limits, validated input, a strict Content-Security-Policy, user-written text rendered
+through an auto-escaping template helper, ranked games and the daily puzzles judged on the server, and a daily AI
+allowance per person. Dependabot keeps dependencies current.
 See [SECURITY.md](SECURITY.md) for the full list and how to report a problem.
 
 ## Deployment
 
-See [DEPLOY.md](DEPLOY.md). In short: create a Turso database, then create a Render Blueprint from this repo and fill in the prompted variables.
+See [DEPLOY.md](DEPLOY.md). In short: create a Turso database, create a Render Blueprint from this repo and fill in the
+prompted variables, then give the scheduled-jobs workflow its URL and token.
+
+## Privacy
+
+What AniNest stores and why is on the site's [privacy page](https://aninest-frontend.onrender.com/privacy), with the
+[terms of use](https://aninest-frontend.onrender.com/terms) beside it.
 
 ## Content and credits
 

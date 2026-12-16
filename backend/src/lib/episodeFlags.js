@@ -33,5 +33,5 @@ async function load(malId) {
 }
 
 export function episodeFlags(malId) {
-  return cached(`episode-flags:${malId}`, TTL_MS, () => persistentCached(`anime:episode-flags:${malId}`, PERSIST_MS, () => load(malId)));
+  return cached(`episode-flags:${malId}`, TTL_MS, () => persistentCached(`anime:episode-flags:${malId}`, PERSIST_MS, () => load(malId)), { stale: true });
 }

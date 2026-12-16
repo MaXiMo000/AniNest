@@ -3,10 +3,12 @@ import { renderHome } from './pages/home.js';
 import { renderFavorites } from './pages/favorites.js';
 import { renderAccount } from './pages/account.js';
 import { renderMangaFavorites } from './pages/mangaFavorites.js';
-import { wireCardEvents, wireMangaCardEvents, updateFavCount, updateMangaFavCount, emptyHTML, escapeHtml, loadingHTML } from './lib/ui.js';
+import { wireCardEvents, wireMangaCardEvents, updateFavCount, updateMangaFavCount, emptyHTML, loadingHTML } from './lib/ui.js';
+import { html } from './lib/html.js';
 import { Favorites } from './lib/store.js';
 import { MangaFavorites } from './lib/mangaStore.js';
 import { Auth } from './lib/authStore.js';
+import { whenServerAwake } from './lib/coldStart.js';
 import { Notifications } from './lib/notificationsApi.js';
 import { installGlobalErrorReporting } from './lib/errorReporter.js';
 import { wirePowSelects } from './lib/powSelect.js';
@@ -92,6 +94,9 @@ const load_games_guessTheAnime = () => import('./pages/games/guessTheAnime.js');
 const renderGuessTheAnime = page(load_games_guessTheAnime, 'renderGuessTheAnime');
 const load_games_quiz = () => import('./pages/games/quiz.js');
 const renderQuiz = page(load_games_quiz, 'renderQuiz');
+const load_legal = () => import('./pages/legal.js');
+const renderPrivacy = page(load_legal, 'renderPrivacy');
+const renderTerms = page(load_legal, 'renderTerms');
 const load_games_dailyChallenge = () => import('./pages/games/dailyChallenge.js');
 const renderDailyChallenge = page(load_games_dailyChallenge, 'renderDailyChallenge');
 const renderMangaDailyChallenge = page(load_games_dailyChallenge, 'renderMangaDailyChallenge');
@@ -130,11 +135,11 @@ const headerBell = document.getElementById('header-bell');
 function renderAuthArea() {
   const { user } = Auth.get();
   authArea.innerHTML = user
-    ? `<a href="#/account" class="user-chip" data-route="/account"><span class="user-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</span><span class="user-name">${escapeHtml(user.username)}</span><span class="user-sub">View account</span></a>`
-    : `<span class="auth-links"><a href="#/login">Log In</a><a href="#/register" class="btn-pow btn-pow--sm">Sign Up</a></span>`;
+    ? html`<a href="/account" class="user-chip" data-route="/account"><span class="user-avatar">${user.username[0]?.toUpperCase() || '?'}</span><span class="user-name">${user.username}</span><span class="user-sub">View account</span></a>`
+    : `<span class="auth-links"><a href="/login">Log In</a><a href="/register" class="btn-pow btn-pow--sm">Sign Up</a></span>`;
   // Outside the nav, so it stays in the top bar on phones too.
   headerBell.innerHTML = user
-    ? '<a href="#/notifications" class="nav-bell" aria-label="Notifications" title="Notifications">🔔<span id="notif-count" class="fav-count" hidden>0</span></a>'
+    ? '<a href="/notifications" class="nav-bell" aria-label="Notifications" title="Notifications">🔔<span id="notif-count" class="fav-count" hidden>0</span></a>'
     : '';
   // Drives the [data-admin-only] nav link's visibility (see index.html /
   // style.css) - CSS-gated rather than conditionally rendered HTML, so it's
@@ -226,6 +231,8 @@ route('/manga-favorites', ({ root }) => renderMangaFavorites(root));
 route('/anime/:id/submit-watch-link', ({ path, root }) => renderWatchSourceSubmit(root, path.id));
 route('/admin/watch-sources', ({ root }) => renderWatchSourcesAdmin(root));
 route('/admin/reviews', ({ root }) => renderReviewReportsAdmin(root));
+route('/privacy', ({ root }) => renderPrivacy(root));
+route('/terms', ({ root }) => renderTerms(root));
 
 notFound(() => {
   app.innerHTML = emptyHTML('This page wandered off into the filler dimension.', '🌀');
@@ -238,13 +245,11 @@ async function boot() {
   // Auth.get().user synchronously on their very first render to decide
   // whether to redirect (e.g. bounce a logged-out visitor away from
   // /account) - that's only correct once Auth.init() has actually
-  // resolved, so startRouter() can't fire until then. Without this
-  // loading state, #app sits completely empty for that whole wait - on a
-  // cold Render free-tier backend (documented elsewhere in this repo: a
-  // spun-down instance can take 20-60s to wake) that's a long blank page
-  // with zero feedback, easy to mistake for the site being broken.
-  app.innerHTML = loadingHTML('WAKING UP ANINEST');
-  await Auth.init();
+  // resolved, so startRouter() can't fire until then. A sleeping server
+  // makes that first request slow, so it goes through whenServerAwake,
+  // which explains the wait instead of leaving a spinner up for a minute.
+  app.innerHTML = loadingHTML('LOADING');
+  await Auth.init((load) => whenServerAwake(app, load));
   await Favorites.loadFromServer();
   await MangaFavorites.loadFromServer();
   renderAuthArea();
@@ -261,7 +266,7 @@ const searchInput = document.getElementById('search-input');
 searchForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const q = searchInput.value.trim();
-  navigate(q ? `#/browse?q=${encodeURIComponent(q)}` : '#/browse');
+  navigate(q ? `/browse?q=${encodeURIComponent(q)}` : '/browse');
 });
 
 // Tablet/phone menu: the nav slides in as a drawer over a scrim. Escape, the
@@ -282,7 +287,7 @@ document.getElementById('nav-scrim').addEventListener('click', () => setNavOpen(
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setNavOpen(false); navToggle.focus(); }
 });
-window.addEventListener('hashchange', () => setNavOpen(false));
+window.addEventListener('routechange', () => setNavOpen(false));
 
 // Phones keep the header to one row: the search box opens from a button.
 const searchToggle = document.getElementById('search-toggle');
@@ -292,7 +297,7 @@ function setSearchOpen(open) {
   if (open) document.getElementById('search-input').focus();
 }
 searchToggle.addEventListener('click', () => setSearchOpen(!document.body.classList.contains('search-open')));
-window.addEventListener('hashchange', () => setSearchOpen(false));
+window.addEventListener('routechange', () => setSearchOpen(false));
 
 // Header "More"/"Library" dropdowns - click-toggled (not hover-only) so it
 // works the same on touch and mouse. Opening one closes any other that's

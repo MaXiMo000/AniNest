@@ -12,7 +12,7 @@ describe('Wrapped nudge', () => {
   it('shows only to signed-in people, until dismissed for that year', () => {
     const dec = new Date(2026, 11, 5);
     expect(wrappedNudgeHTML(null, dec)).toBe('');
-    expect(wrappedNudgeHTML({ username: 'ann' }, dec)).toContain('#/wrapped?year=2026');
+    expect(wrappedNudgeHTML({ username: 'ann' }, dec)).toContain('/wrapped?year=2026');
     localStorage.setItem('aninest-wrapped-nudge-2026', '1');
     expect(wrappedNudgeHTML({ username: 'ann' }, dec)).toBe('');
     expect(wrappedNudgeHTML({ username: 'ann' }, new Date(2027, 11, 5))).toContain('2027');

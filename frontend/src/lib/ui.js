@@ -3,6 +3,7 @@ import { Favorites } from './store.js';
 import { MangaFavorites } from './mangaStore.js';
 import { mangaImg } from './mangaImage.js';
 import { navigate } from './router.js';
+import { escapeHtml } from './html.js';
 
 // Shared between the detail page (setting a status) and the library page
 // (filtering/displaying by it) so both use identical labels/emoji.
@@ -22,14 +23,8 @@ export const READ_STATUSES = [
   { value: 'dropped', emoji: '❌', label: 'Dropped' },
 ];
 
-export function escapeHtml(str = '') {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+// Re-exported so the many pages that import it from here keep working.
+export { escapeHtml };
 
 // Shared between the public profile and the account page - both display
 // the same server-computed badge list (see backend/src/lib/badges.js) the
@@ -247,7 +242,7 @@ export function wireCardEvents(container, { onOpen } = {}) {
           favBtn.textContent = wasFav ? '💖' : '🤍';
           favBtn.classList.toggle('is-fav', wasFav);
           showToast('Log in to save favorites!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         favBtn.textContent = result.isFav ? '💖' : '🤍';
@@ -279,14 +274,14 @@ export function wireCardEvents(container, { onOpen } = {}) {
     const card = e.target.closest('.anime-card[data-id]');
     if (card && Number(card.dataset.id) > 0 && !e.target.closest('a[href]')) {
       if (onOpen) onOpen(Number(card.dataset.id));
-      else window.location.hash = `#/anime/${Number(card.dataset.id)}`;
+      else navigate(`/anime/${Number(card.dataset.id)}`);
     }
   });
 }
 
 // Manga equivalent of wireCardEvents - kept as its own separate function
 // rather than a generalization of it, since wireCardEvents is hard-wired
-// to Favorites/mal_id/#/anime/:id and forcing it to branch on content type
+// to Favorites/mal_id//anime/:id and forcing it to branch on content type
 // would tangle two unrelated stores into one function.
 export function wireMangaCardEvents(container, { onOpen } = {}) {
   container.addEventListener('click', (e) => {
@@ -308,7 +303,7 @@ export function wireMangaCardEvents(container, { onOpen } = {}) {
           favBtn.textContent = wasFav ? '💖' : '🤍';
           favBtn.classList.toggle('is-fav', wasFav);
           showToast('Log in to save favorites!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         favBtn.textContent = result.isFav ? '💖' : '🤍';
@@ -323,11 +318,11 @@ export function wireMangaCardEvents(container, { onOpen } = {}) {
     }
     // Only real manga cards: novel, classic and visual-novel cards reuse the
     // .manga-card look but are plain links, and opening them here as well
-    // pushed a stray #/manga/undefined into history (Back landed on it).
+    // pushed a stray /manga/undefined into history (Back landed on it).
     const card = e.target.closest('.manga-card[data-manga-id]');
     if (card && card.dataset.mangaId && !e.target.closest('a[href]')) {
       if (onOpen) onOpen(card.dataset.mangaId);
-      else window.location.hash = `#/manga/${encodeURIComponent(card.dataset.mangaId)}`;
+      else navigate(`/manga/${encodeURIComponent(card.dataset.mangaId)}`);
     }
   });
 }

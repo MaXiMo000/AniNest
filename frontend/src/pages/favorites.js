@@ -61,8 +61,8 @@ export async function renderFavorites(root) {
         <span class="big-emoji">🔒</span>
         Log in to save and sync your favorites.
         <div class="hero-actions" style="justify-content:center;margin-top:16px">
-          <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
-          <a href="#/register" class="btn-pow btn-pow--outline">CREATE ACCOUNT</a>
+          <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
+          <a href="/register" class="btn-pow btn-pow--outline">CREATE ACCOUNT</a>
         </div>
       </div>`;
     return;
@@ -91,7 +91,7 @@ export async function renderFavorites(root) {
     <div class="section-head">
       <h2 class="section-title">💖 Your Favorites</h2>
       <span class="section-sub">${all.length} saved</span>
-      ${all.length ? '<a href="#/tier-list" class="chip">🏆 Make a Tier List</a>' : ''}
+      ${all.length ? '<a href="/tier-list" class="chip">🏆 Make a Tier List</a>' : ''}
     </div>
     <div class="library-tabs">
       ${FILTERS.map((f) => `<button class="library-tab ${activeFilter === f.value ? 'is-active' : ''}" data-filter="${f.value}">${f.emoji} ${escapeHtml(f.label)} (${counts[f.value] || 0})</button>`).join('')}

@@ -22,7 +22,7 @@ export function wrappedNudgeHTML(user, date = new Date()) {
   return `
     <div class="wrapped-nudge" id="wrapped-nudge" role="region" aria-label="Your Wrapped">
       <span class="wrapped-nudge-text">🎁 <strong>${escapeHtml(user.username)}, your ${year} in anime is ready.</strong> Episodes, binges, top shows and a card to share.</span>
-      <a class="btn-pow btn-pow--pink btn-pow--sm" href="#/wrapped?year=${year}">SEE MY WRAPPED</a>
+      <a class="btn-pow btn-pow--pink btn-pow--sm" href="/wrapped?year=${year}">SEE MY WRAPPED</a>
       <button type="button" class="chip" id="wrapped-nudge-close" aria-label="Hide this">✕</button>
     </div>`;
 }

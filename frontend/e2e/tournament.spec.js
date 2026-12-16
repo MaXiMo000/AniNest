@@ -25,7 +25,7 @@ test('past seasons can be picked, and load that season\'s bracket', async ({ pag
   await expect(page).toHaveURL(/season=SPRING&year=2026/);
   await expect(page.locator('h1.section-title')).toContainText('Spring 2026');
   expect(archiveHit).toBe(true);
-  await expect(page.getByRole('tab', { name: 'Best Ending' })).toHaveAttribute('href', '#/tournament?kind=ED&season=SPRING&year=2026');
+  await expect(page.getByRole('tab', { name: 'Best Ending' })).toHaveAttribute('href', '/tournament?kind=ED&season=SPRING&year=2026');
   expect(errors).toEqual([]);
 });
 
@@ -38,5 +38,5 @@ test('the jukebox links to brackets the show\'s songs are in', async ({ page }) 
   await page.route(`${API}/api/tournaments/for-anime/${anime.mal_id}`, (route) => reply(route, { entries: [{ season: 'SUMMER', year: 2026, kind: 'OP', slug: 'OP1', title: 'Song' }] }));
   await page.goto(`/#/anime/${anime.mal_id}`);
   const link = page.getByRole('link', { name: /OP1 is in the Summer 2026 Best Opening tournament/ });
-  await expect(link).toHaveAttribute('href', '#/tournament?kind=OP&season=SUMMER&year=2026');
+  await expect(link).toHaveAttribute('href', '/tournament?kind=OP&season=SUMMER&year=2026');
 });

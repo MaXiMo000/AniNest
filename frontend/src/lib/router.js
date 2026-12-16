@@ -1,4 +1,13 @@
-// Minimal hash router: '#/browse?q=naruto' -> { path: '/browse', params: URLSearchParams }
+// Path router on the History API: '/browse?q=naruto' -> { path: '/browse', params }.
+// Every page has a real URL that search engines can index; the static host
+// answers any path with index.html (render.yaml). Links to the old hash URLs
+// (#/anime/123, in emails, bookmarks and shared posts) still work: they are
+// rewritten to the path form in place, without a request, so a token in one
+// never reaches a server.
+//
+// Internal links are plain <a href="/..."> elements; a click on one is
+// handled here without a page load. Pages that hold timers or key handlers
+// listen for the 'routechange' event on window to clean up.
 
 const routes = [];
 let notFoundHandler = () => {};
@@ -15,33 +24,29 @@ export function route(pattern, handler) {
 
 export function notFound(handler) { notFoundHandler = handler; }
 
-function parseHash() {
-  let hash = window.location.hash.slice(1) || '/';
-  const [path, query = ''] = hash.split('?');
-  return { path: path || '/', params: new URLSearchParams(query) };
-}
-
 export function currentQuery() {
-  return parseHash().params;
+  return new URLSearchParams(window.location.search);
 }
 
 export function currentPath() {
-  return parseHash().path;
+  return window.location.pathname || '/';
 }
 
-// Scroll-position memory for the browser's own Back/Forward buttons (not
-// for ordinary link clicks, which should still land at the top of a fresh
-// page). `restoreHash` is set by the `popstate` listener below - it fires
-// before `hashchange` on a real back/forward navigation, and never fires
-// for a plain link click or navigate() call.
-const scrollPositions = new Map();
-let restoreHash = null;
+// Drops the query from the address bar, for pages that read a one-time token
+// from it: the token then isn't kept in history or sent on as a Referer.
+export function clearQuery() {
+  window.history.replaceState(window.history.state, '', window.location.pathname);
+}
 
-function saveScrollForOldHash(e) {
-  try {
-    const oldHash = new URL(e.oldURL).hash.slice(1) || '/';
-    scrollPositions.set(oldHash, window.scrollY);
-  } catch { /* malformed oldURL - nothing worth restoring for */ }
+// '/x', '#/x' (the old form) or a full same-origin URL -> '/x?query', or null
+// for anything that isn't a page of this app.
+export function appPath(href) {
+  if (typeof href !== 'string' || !href) return null;
+  const raw = href.startsWith('#/') ? href.slice(1) : href;
+  let url;
+  try { url = new URL(raw, window.location.origin); } catch { return null; }
+  if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return null;
+  return url.pathname + url.search;
 }
 
 // Each navigation renders into a fresh container inside the outlet. A page
@@ -49,45 +54,50 @@ function saveScrollForOldHash(e) {
 // element instead of overwriting the page they moved to.
 let outlet = null;
 
-async function dispatch() {
-  const { path, params } = parseHash();
-  const fullHash = window.location.hash.slice(1) || '/';
-  const isRestoring = restoreHash === fullHash;
-  restoreHash = null;
-
-  if (!isRestoring) {
-    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-  }
+async function dispatch({ restoreY = null } = {}) {
+  const path = currentPath();
+  const params = currentQuery();
+  window.dispatchEvent(new Event('routechange'));
+  if (restoreY == null) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   document.body.classList.remove('nav-open');
   document.querySelectorAll('.nav-dropdown.is-open').forEach((d) => d.classList.remove('is-open'));
   highlightNav(path, params);
   // Pages that name themselves set document.title while rendering; the rest
   // would otherwise keep the previous page's title.
   document.title = DEFAULT_TITLE;
+  setCanonical(path + window.location.search);
 
   for (const r of routes) {
     const match = r.regex.exec(path);
     if (match) {
       const namedParams = {};
       r.paramNames.forEach((name, i) => { namedParams[name] = decodeURIComponent(match[i + 1]); });
-      // A link built from a missing value (#/manga/undefined, #/anime/NaN) is
+      // A link built from a missing value (/manga/undefined, /anime/NaN) is
       // a broken link, not a page to fetch: show the not-found page instead of
       // a misleading "the API is rate-limited, retry" error.
       if (Object.values(namedParams).some((v) => /^(undefined|null|nan)$/i.test(v.trim()))) break;
       const root = document.createElement('div');
       outlet.replaceChildren(root);
       await r.handler({ params, path: namedParams, root });
-      if (isRestoring) {
-        const savedY = scrollPositions.get(fullHash);
-        // Wait a frame so the just-rendered page has its real layout height
-        // before we scroll into it (images are still loading async, but a
-        // rough restore beats none).
-        if (savedY != null) requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: 'auto' }));
-      }
+      // Wait a frame so the just-rendered page has its real layout height
+      // before scrolling into it (images still load later, but a rough
+      // restore beats none).
+      if (restoreY != null) requestAnimationFrame(() => window.scrollTo({ top: restoreY, behavior: 'auto' }));
       return;
     }
   }
   notFoundHandler();
+}
+
+// One canonical address per page, for search engines.
+function setCanonical(path) {
+  let link = document.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'canonical';
+    document.head.append(link);
+  }
+  link.href = window.location.origin + path;
 }
 
 // Detail pages light up their section's link too (an anime page -> Anime).
@@ -104,16 +114,52 @@ function highlightNav(path, params) {
   });
 }
 
-export function startRouter(el) {
-  outlet = el;
-  window.addEventListener('hashchange', saveScrollForOldHash);
-  window.addEventListener('popstate', () => {
-    restoreHash = window.location.hash.slice(1) || '/';
-  });
-  window.addEventListener('hashchange', dispatch);
+// The page's scroll position goes into its history entry, so Back and
+// Forward return to where the visitor was (a fresh link click starts at the top).
+function rememberScroll() {
+  window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '');
+}
+
+export function navigate(href, { replace = false } = {}) {
+  const path = appPath(href);
+  if (!path) { window.location.assign(href); return; }
+  if (path === window.location.pathname + window.location.search && !replace) { dispatch(); return; }
+  rememberScroll();
+  window.history[replace ? 'replaceState' : 'pushState']({}, '', path);
   dispatch();
 }
 
-export function navigate(hash) {
-  window.location.hash = hash;
+function onLinkClick(e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest('a[href]');
+  if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+  const href = a.getAttribute('href');
+  // Links inside the page itself (#reviews) keep their default behaviour.
+  if (href.startsWith('#') && !href.startsWith('#/')) return;
+  const path = appPath(href);
+  if (!path) return;
+  e.preventDefault();
+  navigate(path);
+}
+
+// An old #/ address, whether the page loads with it or it is pasted into an
+// open tab (which changes only the fragment), becomes its path in place.
+// Returns whether it did.
+function upgradeOldAddress() {
+  const path = window.location.hash.startsWith('#/') && appPath(window.location.hash);
+  if (path) window.history.replaceState({}, '', path);
+  return Boolean(path);
+}
+
+export function startRouter(el) {
+  outlet = el;
+  if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+  upgradeOldAddress();
+  document.addEventListener('click', onLinkClick);
+  window.addEventListener('popstate', (e) => {
+    upgradeOldAddress();
+    dispatch({ restoreY: e.state?.scrollY ?? null });
+  });
+  window.addEventListener('hashchange', () => { if (upgradeOldAddress()) dispatch(); });
+  dispatch();
 }

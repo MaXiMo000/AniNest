@@ -1,28 +1,14 @@
 import { createApp } from './app.js';
-import { pruneExpiredSessions } from './lib/auth.js';
-import { pruneLoginFailures } from './lib/loginThrottle.js';
 import { db } from './lib/db.js';
 import { logger } from './lib/logger.js';
-import { startMangaUpdatePolling } from './lib/mangaUpdates.js';
-import { startWatchSourceChecks } from './lib/watchSourceHealth.js';
-import { startDigests } from './lib/digest.js';
-import { startPredictionReminders } from './lib/predictions.js';
-import { startCacheWarmup } from './lib/cacheWarmup.js';
+import { startJobs } from './lib/jobs.js';
 import { startCatalog } from './lib/classicsCatalog.js';
 
 const PORT = process.env.PORT || 8787;
 const app = createApp();
 
-const runPruneExpiredSessions = () => Promise.all([pruneExpiredSessions(), pruneLoginFailures()])
-  .catch((err) => logger.error({ err }, 'pruning expired sessions or login failures failed'));
-setInterval(runPruneExpiredSessions, 60 * 60 * 1000).unref();
-runPruneExpiredSessions();
-
-startMangaUpdatePolling();
-startWatchSourceChecks();
-startDigests();
-startPredictionReminders();
-startCacheWarmup();
+startJobs();
+// The classics catalog lives in memory, so every boot loads its own copy.
 startCatalog();
 
 const server = app.listen(PORT, () => {

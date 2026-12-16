@@ -64,7 +64,7 @@ export async function renderMangaDetail(root, id) {
             ${info.map((p) => `<span class="stat-pill">${escapeHtml(p)}</span>`).join('')}
           </div>
           <div class="genre-chips">
-            ${(m.tags || []).map((t) => `<a class="chip" href="#/manga?tags=${encodeURIComponent(t.id)}">${escapeHtml(t.name)}</a>`).join('')}
+            ${(m.tags || []).map((t) => `<a class="chip" href="/manga?tags=${encodeURIComponent(t.id)}">${escapeHtml(t.name)}</a>`).join('')}
           </div>
           <div class="hero-actions">
             <button class="btn-pow btn-pow--pink" id="manga-fav-toggle">${MangaFavorites.has(m.id) ? '💖 FAVORITED' : '🤍 ADD TO FAVORITES'}</button>
@@ -98,7 +98,7 @@ export async function renderMangaDetail(root, id) {
       btn.disabled = false;
       if (result.needsLogin) {
         showToast('Log in to save favorites!');
-        navigate('#/login');
+        navigate('/login');
         return;
       }
       btn.textContent = result.isFav ? '💖 FAVORITED' : '🤍 ADD TO FAVORITES';
@@ -117,7 +117,7 @@ export async function renderMangaDetail(root, id) {
         root.querySelectorAll('.status-pill').forEach((b) => { b.disabled = false; });
         if (result.needsLogin) {
           showToast('Log in to track manga!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         if (!result.ok) { showToast('Something went wrong — try again.'); return; }

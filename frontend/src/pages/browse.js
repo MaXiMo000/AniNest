@@ -47,7 +47,7 @@ function parseState(params) {
 const labelOf = (opts, v) => opts.find(([k]) => String(k) === String(v))?.[1] || v;
 
 function panelHTML(state, genresList) {
-  const href = (patch) => `#/browse?${buildQueryString({ ...state, page: 1, ...patch })}`;
+  const href = (patch) => `/browse?${buildQueryString({ ...state, page: 1, ...patch })}`;
   const thisSeason = state.sort === 'season';
   const active = [
     state.q && { label: `🔍 “${state.q}”`, href: href({ q: '' }) },
@@ -75,7 +75,7 @@ function panelHTML(state, genresList) {
     <div class="genre-filter-list" id="genre-filter-list" aria-label="Genres (pick several to narrow down)">
       ${genresList.slice(0, 22).map((g) => `<button class="chip ${state.genres.includes(g.mal_id) ? 'active' : ''}" data-genre="${Number(g.mal_id) || 0}" aria-pressed="${state.genres.includes(g.mal_id)}">${escapeHtml(g.name)}</button>`).join('')}
     </div>`;
-  return filterPanelHTML(controls, active, '#/browse', genres);
+  return filterPanelHTML(controls, active, '/browse', genres);
 }
 
 function paginationHTML(state, hasNext) {
@@ -134,8 +134,8 @@ export async function renderBrowse(root, params) {
     root.innerHTML = `
       <div class="section-head">
         <h2 class="section-title">🧭 ${escapeHtml(titleLabel)}</h2>
-        <a href="#/vibe" class="chip">✨ Search by vibe</a>
-        <a href="#/screenshot-search" class="chip">📸 Search by screenshot</a>
+        <a href="/vibe" class="chip">✨ Search by vibe</a>
+        <a href="/screenshot-search" class="chip">📸 Search by screenshot</a>
       </div>
       ${panelHTML(state, genresList)}
       ${cardGrid(list)}
@@ -144,7 +144,7 @@ export async function renderBrowse(root, params) {
     wireFilterPanel(root);
     setResultCount(root, list.length ? `Page ${state.page} · ${list.length} shown${hasNext ? ', more on the next page' : ''}` : 'Nothing matches all of these. Try removing one.');
 
-    const goto = (patch) => navigate('#/browse?' + buildQueryString({ ...state, page: 1, ...patch }));
+    const goto = (patch) => navigate('/browse?' + buildQueryString({ ...state, page: 1, ...patch }));
 
     root.querySelector('#f-sort')?.addEventListener('change', (e) => goto({ sort: e.target.value }));
     root.querySelector('#f-type')?.addEventListener('change', (e) => goto({ type: e.target.value }));
@@ -164,14 +164,14 @@ export async function renderBrowse(root, params) {
         const id = Number(chip.dataset.genre);
         const has = state.genres.includes(id);
         const nextGenres = has ? state.genres.filter((g) => g !== id) : [...state.genres, id];
-        navigate('#/browse?' + buildQueryString({ ...state, page: 1, genres: nextGenres }));
+        navigate('/browse?' + buildQueryString({ ...state, page: 1, genres: nextGenres }));
       });
     });
     root.querySelector('#prev-page')?.addEventListener('click', () => {
-      if (state.page > 1) navigate('#/browse?' + buildQueryString({ ...state, page: state.page - 1 }));
+      if (state.page > 1) navigate('/browse?' + buildQueryString({ ...state, page: state.page - 1 }));
     });
     root.querySelector('#next-page')?.addEventListener('click', () => {
-      if (hasNext) navigate('#/browse?' + buildQueryString({ ...state, page: state.page + 1 }));
+      if (hasNext) navigate('/browse?' + buildQueryString({ ...state, page: state.page + 1 }));
     });
   } catch (err) {
     console.error(err);

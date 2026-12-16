@@ -15,7 +15,7 @@ let sender = null;
 if (PUBLIC_KEY && PRIVATE_KEY) {
   try {
     webpush.setVapidDetails(SUBJECT, PUBLIC_KEY, PRIVATE_KEY);
-    sender = (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 24 * 3600 });
+    sender = (sub, payload) => webpush.sendNotification(sub, payload, { TTL: 24 * 3600, timeout: 10000 });
   } catch (err) {
     logger.error({ err }, 'VAPID keys rejected - web push stays off');
   }

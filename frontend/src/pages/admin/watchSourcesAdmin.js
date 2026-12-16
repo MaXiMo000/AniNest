@@ -1,6 +1,7 @@
 import { Api, imageOf } from '../../lib/api.js';
 import { AdminWatchSources } from '../../lib/adminWatchSourcesApi.js';
 import { escapeHtml, loadingHTML, showToast } from '../../lib/ui.js';
+import { html } from '../../lib/html.js';
 import { Auth } from '../../lib/authStore.js';
 
 // Always rebuilt from a bare video id, never from a stored/typed URL -
@@ -42,7 +43,7 @@ function bulkImportSectionHTML(channelsList) {
 function bulkImportReportHTML(t, { finished, error }) {
   const addedList = t.added.size
     ? `<details open><summary>✅ ${t.addedEpisodes} episodes added across ${t.added.size} anime</summary><ul class="bulk-report-list">
-        ${[...t.added.values()].map((a) => `<li><a href="#/anime/${a.malId}" target="_blank" rel="noopener">${escapeHtml(a.animeTitle)}</a> — ${a.episodes} ${a.episodes === 1 ? 'upload' : 'uploads'}</li>`).join('')}
+        ${[...t.added.values()].map((a) => `<li><a href="/anime/${a.malId}" target="_blank" rel="noopener">${escapeHtml(a.animeTitle)}</a> — ${a.episodes} ${a.episodes === 1 ? 'upload' : 'uploads'}</li>`).join('')}
       </ul></details>` : '';
   const samples = t.samples.length
     ? `<details><summary>Examples of what was skipped as not-an-episode</summary><ul class="bulk-report-list">
@@ -336,19 +337,19 @@ function wireCandidateRow(root, row) {
 // --- Pending user submissions -----------------------------------------------
 
 function pendingRowHTML(row) {
-  return `
+  return html`
     <div class="admin-pending-row">
       <div class="tv-frame" style="max-width:280px">
         <div class="tv-screen"><iframe src="${embedUrlFor(row.youtube_video_id)}" title="preview" allowfullscreen loading="lazy"></iframe></div>
       </div>
       <div class="admin-pending-meta">
-        <a href="#/anime/${row.mal_id}" target="_blank" rel="noopener">MAL #${row.mal_id} ↗</a>
-        <span>${escapeHtml(row.channel_name || 'Unknown channel')}${row.label ? ` — ${escapeHtml(row.label)}` : ''}</span>
-        <span style="color:var(--muted)">Submitted by ${escapeHtml(row.submitted_by_username || 'someone')}</span>
+        <a href="/anime/${Number(row.mal_id)}" target="_blank" rel="noopener">MAL #${Number(row.mal_id)} ↗</a>
+        <span>${row.channel_name || 'Unknown channel'}${row.label ? ` — ${row.label}` : ''}</span>
+        <span style="color:var(--muted)">Submitted by ${row.submitted_by_username || 'someone'}</span>
         <a href="${watchUrlFor(row.youtube_video_id)}" target="_blank" rel="noopener">Open on YouTube ↗</a>
         <div class="hero-actions">
-          <button class="btn-pow btn-pow--pink btn-pow--sm" data-approve="${row.id}">✅ Approve</button>
-          <button class="btn-pow btn-pow--outline btn-pow--sm" data-reject="${row.id}">❌ Reject</button>
+          <button class="btn-pow btn-pow--pink btn-pow--sm" data-approve="${Number(row.id)}">✅ Approve</button>
+          <button class="btn-pow btn-pow--outline btn-pow--sm" data-reject="${Number(row.id)}">❌ Reject</button>
         </div>
       </div>
     </div>`;

@@ -74,14 +74,14 @@ export async function renderGameStats(root) {
           <thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Best</th><th scope="col">Avg</th><th scope="col">This week</th><th scope="col">Rank</th><th scope="col">Last runs</th></tr></thead>
           <tbody>${rows.join('')}</tbody>
         </table>
-      </div>` : '<p class="section-sub">No games played yet. <a href="#/games">Pick one!</a></p>'}
+      </div>` : '<p class="section-sub">No games played yet. <a href="/games">Pick one!</a></p>'}
 
     <div class="stats-dailies">
       <div><h2 class="setup-heading">📅 Daily Challenge</h2>${statsPanelHTML(animeDaily)}</div>
       <div><h2 class="setup-heading">📖 Manga Daily</h2>${statsPanelHTML(mangaDaily)}</div>
     </div>
     <div class="hero-actions" style="justify-content:center;margin-top:24px">
-      <a href="#/games" class="btn-pow btn-pow--pink">🎮 Back to Game Zone</a>
+      <a href="/games" class="btn-pow btn-pow--pink">🎮 Back to Game Zone</a>
     </div>
   `;
 }

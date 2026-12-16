@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { logger } from './logger.js';
+import { upstreamFetch } from './upstream.js';
 import { GUTENBERG_MIRROR, coverUrl } from './classics.js';
 
 // AniNest's own copy of the Project Gutenberg catalog, so classics search
@@ -9,11 +10,12 @@ import { GUTENBERG_MIRROR, coverUrl } from './classics.js';
 // The whole catalog is kept in memory (~75k rows, tens of MB); it can move
 // into SQLite with full-text search if the instance gets tight on memory.
 
-// The main site first, then Gutenberg's own file server (see classics.js).
+// Gutenberg's own file server first, then the main site (see classics.js).
 const CATALOG_URLS = [
-  'https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz',
   `${GUTENBERG_MIRROR}/cache/epub/feeds/pg_catalog.csv.gz`,
+  'https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz',
 ];
+// Only the main site has the popularity ranking; one page a day.
 const TOP_URL = 'https://www.gutenberg.org/browse/scores/top';
 const REFRESH_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 15 * 60 * 1000;
@@ -154,9 +156,9 @@ export function catalogStatus() {
   return catalog ? { books: catalog.books.length, loadedAt: catalog.loadedAt } : null;
 }
 
-const get = (url) => fetch(url, {
+const get = (url) => upstreamFetch(url, {
   headers: { 'User-Agent': 'AniNest/1.0 (+https://github.com/MaXiMo000/AniNest)' },
-  signal: AbortSignal.timeout(120000),
+  timeoutMs: 120000,
 });
 
 async function topIds() {

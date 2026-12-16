@@ -38,7 +38,7 @@ export function freeWatchSectionHTML(sources, malId) {
   const head = `
       <div class="section-head">
         <h2 class="section-title">🆓 Watch Free (Official)</h2>
-        <a href="#/anime/${malId}/submit-watch-link" class="chip">➕ Suggest a link</a>
+        <a href="/anime/${malId}/submit-watch-link" class="chip">➕ Suggest a link</a>
       </div>`;
   if (!sources.length) {
     return `

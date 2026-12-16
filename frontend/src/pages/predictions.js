@@ -1,7 +1,9 @@
 import { apiGet, apiPost } from '../lib/http.js';
 import { Auth } from '../lib/authStore.js';
 import { escapeHtml, emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 import { powSelectHTML } from '../lib/powSelect.js';
+import { navigate } from '../lib/router.js';
 import { relativeTime } from './tournament.js';
 
 // Season prediction league (backend/src/lib/predictions.js): guess the final
@@ -15,7 +17,7 @@ const fmt = (n) => (n == null ? '—' : Number(n).toFixed(1));
 function statusHTML(d) {
   if (d.final) return `<p class="tournament-status"><strong>Final results.</strong> ${d.players} player${d.players === 1 ? '' : 's'}.</p>`;
   if (d.open) {
-    const login = Auth.get().user ? '' : ' <a href="#/login">Log in</a> to play.';
+    const login = Auth.get().user ? '' : ' <a href="/login">Log in</a> to play.';
     return `<p class="tournament-status"><strong>Picks are open</strong> · they lock ${escapeHtml(relativeTime(d.locksAt))}. Guess each show's final AniList score: 10 points for spot on, one less for every 0.1 you're off.${login}</p>`;
   }
   if (Date.parse(d.opensAt) > Date.now()) return `<p class="tournament-status">Picks open ${escapeHtml(relativeTime(d.opensAt))}.</p>`;
@@ -35,7 +37,7 @@ function showHTML(d, s) {
     <li class="predict-show">
       ${s.image ? `<img src="${escapeHtml(s.image)}" alt="" loading="lazy" />` : '<div class="duel-cover"></div>'}
       <div class="duel-body">
-        <a class="duel-song" href="#/anime/${Number(s.mal_id)}">${escapeHtml(s.title)}</a>
+        <a class="duel-song" href="/anime/${Number(s.mal_id)}">${escapeHtml(s.title)}</a>
         ${canPick ? `<label class="predict-input">Your guess
           <input type="number" inputmode="decimal" min="1" max="10" step="0.1" data-mal="${Number(s.mal_id)}" value="${s.mine ?? ''}" placeholder="e.g. 7.8" />
         </label>` : ''}
@@ -49,10 +51,10 @@ function standingsHTML(d) {
   const me = Auth.get().user?.username;
   const inTop = d.me && d.standings.some((r) => r.username === me);
   return `
-    <ol class="leaderboard-list">${d.standings.map((r) => `
+    <ol class="leaderboard-list">${d.standings.map((r) => html`
       <li class="leaderboard-row ${r.username === me ? 'is-me' : ''}">
         <span class="leaderboard-rank">${RANK_MEDAL[r.rank] || `#${r.rank}`}</span>
-        <a class="leaderboard-user" href="#/u/${encodeURIComponent(r.username)}">${escapeHtml(r.username)}</a>
+        <a class="leaderboard-user" href="/u/${encodeURIComponent(r.username)}">${r.username}</a>
         <span class="leaderboard-level">${r.picks} pick${r.picks === 1 ? '' : 's'}</span>
         <span class="leaderboard-streak">🔮 ${r.points} pts</span>
       </li>`).join('')}
@@ -117,7 +119,7 @@ async function loadSeasonPicker(root, pick) {
   })}`;
   slot.querySelector('#season-select').addEventListener('change', (e) => {
     const [season, year] = e.target.value.split(':');
-    window.location.hash = e.target.value ? `#/predictions?season=${season}&year=${year}` : '#/predictions';
+    navigate(e.target.value ? `/predictions?season=${season}&year=${year}` : '/predictions');
   });
 }
 

@@ -150,12 +150,12 @@ export async function runChoiceGame(root, config, params = new URLSearchParams()
     root.innerHTML = gameOverHTML({ emoji, score: streak, scoreLabel: 'Correct answers', stats, slug, extra: recapHTML });
     wireGameOver(root, {
       stats,
-      onReplay: () => (seed ? navigate(`#/games/${slug}`) : runChoiceGame(root, config)),
+      onReplay: () => (seed ? navigate(`/games/${slug}`) : runChoiceGame(root, config)),
       challenge: { text: `I got ${streak} right in AniNest's ${title}. Can you beat me?`, path: `/games/${slug}`, params: {} },
     });
   }
 
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => { over = true; config.cleanup?.(); document.removeEventListener('keydown', onKey); }, { once: true });
+  window.addEventListener('routechange', () => { over = true; config.cleanup?.(); document.removeEventListener('keydown', onKey); }, { once: true });
   render();
 }

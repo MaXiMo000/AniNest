@@ -4,6 +4,7 @@ import { Import } from '../lib/importApi.js';
 import { Users } from '../lib/usersApi.js';
 import { navigate } from '../lib/router.js';
 import { escapeHtml, showToast, badgesRowHTML, xpCardHTML } from '../lib/ui.js';
+import { html } from '../lib/html.js';
 import { apiGet, apiPost, API_BASE } from '../lib/http.js';
 
 // Private .ics feed of airing times for everything you're Watching
@@ -301,7 +302,7 @@ function wireSecurity(root) {
       await apiPost('/api/auth/delete-account', { password });
       Auth.forget();
       showToast('Your account is deleted. Sayonara!');
-      navigate('#/');
+      navigate('/');
     } catch (err) {
       showToast(err.message || 'Couldn’t delete your account.');
     }
@@ -338,25 +339,25 @@ function importSectionHTML() {
 export function renderAccount(root) {
   document.title = 'My Account — AniNest';
   const { user } = Auth.get();
-  if (!user) { navigate('#/login'); return; }
+  if (!user) { navigate('/login'); return; }
 
   const joined = user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) : null;
 
   root.innerHTML = `
     <div class="account-page">
-      <div class="account-avatar">${escapeHtml(user.username[0]?.toUpperCase() || '?')}</div>
-      <h1 class="detail-title account-name">${escapeHtml(user.username)}</h1>
-      <p class="sub">${escapeHtml(user.email)}${user.emailVerified ? ' <span class="verified-tag" title="Email confirmed">✓ confirmed</span>' : ''}</p>
+      ${html`<div class="account-avatar">${user.username[0]?.toUpperCase() || '?'}</div>
+      <h1 class="detail-title account-name">${user.username}</h1>
+      <p class="sub">${user.email}${user.emailVerified ? html` <span class="verified-tag" title="Email confirmed">✓ confirmed</span>` : ''}</p>`}
       <div id="verify-banner"></div>
       ${joined ? `<p class="section-sub">Member since ${escapeHtml(joined)}</p>` : ''}
       <div class="hero-actions account-actions account-actions--loose">
-        <a href="#/favorites" class="btn-pow btn-pow--blue" id="fav-count-link">💖 My Favorites (${Favorites.count()})</a>
-        <a href="#/u/${encodeURIComponent(user.username)}" class="btn-pow btn-pow--outline">👤 View Public Profile</a>
+        <a href="/favorites" class="btn-pow btn-pow--blue" id="fav-count-link">💖 My Favorites (${Favorites.count()})</a>
+        <a href="/u/${encodeURIComponent(user.username)}" class="btn-pow btn-pow--outline">👤 View Public Profile</a>
         <button id="logout-btn" class="btn-pow btn-pow--outline">🚪 Log Out</button>
       </div>
       <div id="xp-card"></div>
       <div id="badges-row"></div>
-      <div class="hero-actions account-actions"><a href="#/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>
+      <div class="hero-actions account-actions"><a href="/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>
     </div>
 
     ${calendarSectionHTML()}
@@ -386,7 +387,7 @@ export function renderAccount(root) {
   root.querySelector('#logout-btn').addEventListener('click', async () => {
     await Auth.logout();
     showToast('Logged out. See you next episode!');
-    navigate('#/');
+    navigate('/');
   });
 
   const malInput = root.querySelector('#mal-import-file');

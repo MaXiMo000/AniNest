@@ -3,7 +3,7 @@ import { animeCard, escapeHtml, errorHTML, emptyHTML, skeletonGrid, wireRetry } 
 import { navigate } from '../lib/router.js';
 
 // Plain-English search (backend/src/lib/vibeParser.js does the understanding).
-// The query lives in the URL (#/vibe?q=...), so a search can be shared.
+// The query lives in the URL (/vibe?q=...), so a search can be shared.
 
 const EXAMPLES = [
   'cozy fantasy, under 13 episodes, no romance',
@@ -21,7 +21,7 @@ function chipsHTML(parsed, like) {
   }).join('');
   const notes = [];
   if (like?.notFound) notes.push(`Couldn't find an anime called “${escapeHtml(like.notFound)}”, so that part was left out.`);
-  if (like?.malId) notes.push(`Starting from shows people who liked <a href="#/anime/${Number(like.malId)}">${escapeHtml(like.title)}</a> recommend.`);
+  if (like?.malId) notes.push(`Starting from shows people who liked <a href="/anime/${Number(like.malId)}">${escapeHtml(like.title)}</a> recommend.`);
   if (parsed.source === 'ai') notes.push('✨ Read with AI, since some words weren’t in the built-in list. These chips are what it understood.');
   if (parsed.unknown.length) notes.push(`Didn't understand: ${parsed.unknown.map((w) => `“${escapeHtml(w)}”`).join(', ')}.`);
   return `
@@ -54,7 +54,7 @@ async function runSearch(root, q) {
     out.innerHTML = `
       ${chipsHTML(res.parsed, null)}
       ${emptyHTML('That didn’t sound like a vibe. Try a mood, a genre or a length, or search it as a title.', '🤔')}
-      <div class="hero-actions" style="justify-content:center"><a class="btn-pow btn-pow--blue" href="#/browse?q=${encodeURIComponent(q)}">Search titles for “${escapeHtml(q)}”</a></div>`;
+      <div class="hero-actions" style="justify-content:center"><a class="btn-pow btn-pow--blue" href="/browse?q=${encodeURIComponent(q)}">Search titles for “${escapeHtml(q)}”</a></div>`;
     return;
   }
   out.innerHTML = `
@@ -84,7 +84,7 @@ export function renderVibe(root, params) {
 
   const go = (text) => {
     const t = text.trim();
-    if (t) navigate(`#/vibe?q=${encodeURIComponent(t)}`);
+    if (t) navigate(`/vibe?q=${encodeURIComponent(t)}`);
   };
   root.querySelector('#vibe-form').addEventListener('submit', (e) => {
     e.preventDefault();

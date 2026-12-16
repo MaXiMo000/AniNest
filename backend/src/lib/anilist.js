@@ -4,7 +4,7 @@
 // own cache+queue can't keep up, we transparently fall back to AniList and
 // reshape its response to look like the Jikan payloads the frontend expects.
 
-import { track } from './tidewatch-metrics.js';
+import { upstreamFetch } from './upstream.js';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 
@@ -58,10 +58,9 @@ function mapGenres(genreNames = []) {
 }
 
 // AniList's `studios(isMain: true)` connection can list the same studio
-// twice for one title (confirmed directly against the live API, same
-// quirk as the Studio.media / Staff.characterMedia connections elsewhere
-// in this file) - dedupe once here so every caller of normalizeAniListMedia
-// gets a clean list, not just the new studio-browse feature.
+// twice for one title (the same quirk as the Studio.media and
+// Staff.characterMedia connections elsewhere in this file) - dedupe once
+// here so every caller of normalizeAniListMedia gets a clean list.
 function dedupeStudios(nodes = []) {
   const seen = new Set();
   return nodes.filter((s) => {
@@ -124,11 +123,12 @@ export function normalizeAniListMedia(m) {
 }
 
 async function gql(query, variables) {
-  const res = await track('anime-api', 'service', () => fetch(ANILIST_URL, {
+  const res = await upstreamFetch(ANILIST_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ query, variables }),
-  }));
+    dep: 'anime-api',
+  });
   if (!res.ok) {
     const err = new Error(`AniList error ${res.status}`);
     err.status = res.status;
@@ -396,8 +396,7 @@ export async function anilistStudioByName(name) {
     name: data.Studio.name,
     // AniList's own `media` connection returns each title duplicated when a
     // studio is credited on it more than once (e.g. both as the animation
-    // studio and separately as a producer) - not a bug in this code, just
-    // how the connection resolves, confirmed directly against the live API.
+    // studio and separately as a producer), so the list is deduped.
     media: dedupeMediaByMalId((data.Studio.media?.nodes || []).map(normalizeAniListMedia).filter(Boolean)),
   };
 }

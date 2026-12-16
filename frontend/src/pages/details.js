@@ -97,7 +97,7 @@ function charCardHTML(c) {
       </div>
       <div class="char-name">${escapeHtml(c.character.name)}</div>
       ${roleLabel ? `<div class="char-role">${escapeHtml(roleLabel)}</div>` : ''}
-      ${va ? `<a class="va-name" href="#/person/${encodeURIComponent(va.name)}">🎙️ ${escapeHtml(va.name)}</a>` : ''}
+      ${va ? `<a class="va-name" href="/person/${encodeURIComponent(va.name)}">🎙️ ${escapeHtml(va.name)}</a>` : ''}
     </div>`;
 }
 
@@ -221,7 +221,7 @@ async function loadTournamentNote(root, id) {
   const label = (e) => `${e.season[0]}${e.season.slice(1).toLowerCase()} ${e.year}`;
   slot.innerHTML = `
     <div class="hero-actions" style="margin:0 0 10px">
-      ${entries.map((e) => `<a class="chip" href="#/tournament?kind=${e.kind === 'ED' ? 'ED' : 'OP'}&season=${encodeURIComponent(e.season)}&year=${Number(e.year)}">🏆 ${escapeHtml(e.slug)} is in the ${escapeHtml(label(e))} Best ${e.kind === 'ED' ? 'Ending' : 'Opening'} tournament</a>`).join('')}
+      ${entries.map((e) => `<a class="chip" href="/tournament?kind=${e.kind === 'ED' ? 'ED' : 'OP'}&season=${encodeURIComponent(e.season)}&year=${Number(e.year)}">🏆 ${escapeHtml(e.slug)} is in the ${escapeHtml(label(e))} Best ${e.kind === 'ED' ? 'Ending' : 'Opening'} tournament</a>`).join('')}
     </div>`;
 }
 
@@ -266,7 +266,7 @@ async function loadFranchise(root, id, retried = false) {
   const f = res.data;
   if (!f) return;
   slot.innerHTML = `
-    <a class="franchise-banner" href="#/franchise/${encodeURIComponent(f.slug)}">
+    <a class="franchise-banner" href="/franchise/${encodeURIComponent(f.slug)}">
       <span class="franchise-banner-icon" aria-hidden="true">📚</span>
       <span>Part of the <strong>${escapeHtml(f.name)}</strong> franchise · ${Number(f.entries)} entries, ${Number(f.essential)} essential</span>
       <span class="franchise-banner-cta">Watch order →</span>
@@ -306,7 +306,7 @@ export async function renderDetails(root, id) {
             ${statPills(a)}
           </div>
           <div class="genre-chips">
-            ${(a.genres || []).concat(a.themes || []).map((g) => `<a class="chip" href="#/browse?genre=${Number(g.mal_id) || 0}">${escapeHtml(g.name)}</a>`).join('')}
+            ${(a.genres || []).concat(a.themes || []).map((g) => `<a class="chip" href="/browse?genre=${Number(g.mal_id) || 0}">${escapeHtml(g.name)}</a>`).join('')}
           </div>
           <div class="hero-actions">
             <button class="btn-pow btn-pow--pink" id="fav-toggle">${Favorites.has(a.mal_id) ? '💖 FAVORITED' : '🤍 ADD TO FAVORITES'}</button>
@@ -330,7 +330,7 @@ export async function renderDetails(root, id) {
       <div class="info-grid">
         <div class="info-box"><div class="k">Episodes</div><div class="v">${a.episodes ?? '?'}</div></div>
         <div class="info-box"><div class="k">Aired</div><div class="v">${escapeHtml(fmtDate(a.aired))}</div></div>
-        <div class="info-box"><div class="k">Studios</div><div class="v">${(a.studios || []).length ? (a.studios || []).map((s) => `<a class="studio-link" href="#/studio/${encodeURIComponent(s.name)}">${escapeHtml(s.name)}</a>`).join(', ') : '—'}</div></div>
+        <div class="info-box"><div class="k">Studios</div><div class="v">${(a.studios || []).length ? (a.studios || []).map((s) => `<a class="studio-link" href="/studio/${encodeURIComponent(s.name)}">${escapeHtml(s.name)}</a>`).join(', ') : '—'}</div></div>
         <div class="info-box"><div class="k">Source</div><div class="v">${escapeHtml(a.source || '—')}</div></div>
         <div class="info-box"><div class="k">Season</div><div class="v">${escapeHtml([a.season, a.year].filter(Boolean).join(' ') || '—')}</div></div>
         <div class="info-box"><div class="k">Members</div><div class="v">${a.members ? a.members.toLocaleString() : '—'}</div></div>
@@ -367,7 +367,7 @@ export async function renderDetails(root, id) {
       btn.disabled = false;
       if (result.needsLogin) {
         showToast('Log in to save favorites!');
-        navigate('#/login');
+        navigate('/login');
         return;
       }
       btn.textContent = result.isFav ? '💖 FAVORITED' : '🤍 ADD TO FAVORITES';
@@ -397,7 +397,7 @@ export async function renderDetails(root, id) {
         root.querySelectorAll('.status-pill[data-step]').forEach((b) => { b.disabled = false; });
         if (result.needsLogin) {
           showToast('Log in to track your progress!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         if (!result.ok) { showToast('Something went wrong — try again.'); return; }
@@ -419,7 +419,7 @@ export async function renderDetails(root, id) {
         statusPills().forEach((b) => { b.disabled = false; });
         if (result.needsLogin) {
           showToast('Log in to track anime!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         if (!result.ok) { showToast('Something went wrong — try again.'); return; }

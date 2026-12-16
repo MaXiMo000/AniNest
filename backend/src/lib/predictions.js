@@ -202,7 +202,7 @@ export async function savePicks(league, userId, picks) {
   return null;
 }
 
-// ---- Reminders (bell and push), run hourly from server.js ----
+// ---- Reminders (bell and push), run hourly by lib/jobs.js ----
 
 const label = (l) => `${l.season[0]}${l.season.slice(1).toLowerCase()} ${l.year} Predictions`;
 const wantsReminders = 'user_id IN (SELECT id FROM users WHERE notify_predictions = 1)';
@@ -242,10 +242,4 @@ export async function runPredictionReminders() {
     // eslint-disable-next-line no-await-in-loop
     await notifyUsers(players.rows.map((r) => r.user_id), { kind: 'predictions', ref: `final:${row.season}:${row.year}`, title: label(row) });
   }
-}
-
-export function startPredictionReminders() {
-  const run = () => runPredictionReminders().catch((err) => logger.error({ err }, 'prediction reminders failed'));
-  setTimeout(run, 2 * 60 * 1000).unref();
-  setInterval(run, 60 * 60 * 1000).unref();
 }

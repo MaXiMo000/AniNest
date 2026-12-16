@@ -1,6 +1,6 @@
-// Tests for the 2026-09-27 audit fixes: per-visitor rate limits behind the
-// Render proxies, account management, case-insensitive usernames, cookie
-// flags, per-account login backoff and the smaller hardening items.
+// Security tests: per-visitor rate limits behind the Render proxies, account
+// management, case-insensitive usernames, cookie flags, per-account login
+// backoff, log redaction and the smaller hardening items.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -352,7 +352,7 @@ test('profile share links carry their own preview tags and redirect to the page'
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.match(res.json, new RegExp(`<meta property="og:title" content="${user.username} on AniNest">`));
-  assert.match(res.json, new RegExp(`http-equiv="refresh" content="0; url=http://localhost:5173/#/u/${user.username}"`));
+  assert.match(res.json, new RegExp(`http-equiv="refresh" content="0; url=http://localhost:5173/u/${user.username}"`));
   assert.equal((await makeAgent().get('/api/share/u/bad<name>')).status, 404);
 });
 
@@ -517,7 +517,7 @@ test('web push: off without keys, then subscriptions get pushes and dead ones ar
     await notifyNewEpisodes(777001, 2);
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(sent.length, 1);
-    assert.deepEqual(sent[0].payload, { title: 'Push Test Show', body: '2 new free episodes available', url: '#/anime/777001' });
+    assert.deepEqual(sent[0].payload, { title: 'Push Test Show', body: '2 new free episodes available', url: '/anime/777001' });
 
     fail = 410;
     await notifyNewEpisodes(777001, 1);
@@ -532,5 +532,27 @@ test('web push: off without keys, then subscriptions get pushes and dead ones ar
     assert.equal(Number(after.rows[0].n), 0);
   } finally {
     setPushSender(null);
+  }
+});
+
+test('request logs never contain session cookies, CSRF tokens or bearer tokens', async () => {
+  const [{ default: express }, { default: pino }, { default: pinoHttp }, { REDACTED_HEADERS }] = await Promise.all([
+    import('express'), import('pino'), import('pino-http'), import('../src/lib/logger.js'),
+  ]);
+  const lines = [];
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ redact: REDACTED_HEADERS }, { write: (line) => lines.push(line) }) }));
+  app.get('/x', (_req, res) => { res.cookie('aninest_session', 'SECRET-SET-COOKIE').set('x-csrf-token', 'SECRET-CSRF-OUT').json({}); });
+  const probe = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  try {
+    await fetch(`http://127.0.0.1:${probe.address().port}/x`, {
+      headers: { cookie: 'aninest_session=SECRET-COOKIE', authorization: 'Bearer SECRET-BEARER', 'x-csrf-token': 'SECRET-CSRF-IN', 'user-agent': 'probe' },
+    });
+    await new Promise((r) => { setTimeout(r, 50); });
+    const out = lines.join('');
+    assert.ok(out.includes('"method":"GET"') && out.includes('probe'), 'the request is still logged');
+    assert.deepEqual(out.match(/SECRET-[A-Z-]+/g), null);
+  } finally {
+    await new Promise((resolve) => { probe.close(resolve); });
   }
 });

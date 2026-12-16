@@ -139,7 +139,7 @@ async function candidatePool(members) {
   const weight = new Map();
   members.forEach((m) => [...m.affinity].sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([g, x]) => weight.set(g, (weight.get(g) || 0) + x)));
   const genres = [...weight].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([g]) => g);
-  const lists = await Promise.all([null, ...genres].map((g) => cached(`room-pool:${g || 'all'}`, 6 * 60 * 60 * 1000, () => fetchPool(g))));
+  const lists = await Promise.all([null, ...genres].map((g) => cached(`room-pool:${g || 'all'}`, 6 * 60 * 60 * 1000, () => fetchPool(g), { stale: true })));
   const byId = new Map();
   lists.flat().forEach((s) => byId.set(s.mal_id, s));
   return [...byId.values()];

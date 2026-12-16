@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { cached } from '../lib/cache.js';
 import { persistentCached } from '../lib/persistentCache.js';
 import { logger } from '../lib/logger.js';
+import { upstreamFetch } from '../lib/upstream.js';
 
 // Visual novels from VNDB's public API (api.vndb.org/kana, keyless; 200
 // requests per 5 minutes, so everything here is cached). Same safety line as
@@ -24,7 +25,7 @@ const SORTS = { popular: 'votecount', rating: 'rating', newest: 'released' };
 const STORE_LABEL = /^(official website|steam|gog(\.com)?|itch\.io|nintendo.*|playstation.*|xbox.*|microsoft store|app store|google play|humble.*|mangagamer|jast usa|sekai project)$/i;
 
 async function livePost(path, body) {
-  const res = await fetch(`${API}${path}`, {
+  const res = await upstreamFetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'User-Agent': 'AniNest (+https://aninest-frontend.onrender.com)' },
     body: JSON.stringify(body),
@@ -74,7 +75,7 @@ visualNovelsRouter.get('/search', asyncRoute(async (req, res) => {
       filters, fields: CARD_FIELDS, sort: q ? 'searchrank' : SORTS[sort], reverse: !q, results: 24, page,
     });
     return { data: (json.results || []).map(card), hasNext: Boolean(json.more) };
-  });
+  }, { stale: true });
   res.json(out);
 }));
 

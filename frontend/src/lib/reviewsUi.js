@@ -1,4 +1,5 @@
-import { escapeHtml, showToast } from './ui.js';
+import { showToast } from './ui.js';
+import { html, raw } from './html.js';
 import { Auth } from './authStore.js';
 import { navigate } from './router.js';
 import { powSelectHTML } from './powSelect.js';
@@ -13,48 +14,48 @@ const EMPTY = { reviews: [], average: null, count: 0, myReview: null };
 
 function reviewCardHTML(r, isMine) {
   const date = new Date(r.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  return `
+  return html`
     <div class="review-card ${isMine ? 'review-mine' : ''}">
       <div class="review-head">
         <span class="badge-score small">${r.rating}</span>
-        <a href="#/u/${encodeURIComponent(r.username)}"><strong>${escapeHtml(r.username)}</strong></a>
-        <span class="review-date">${escapeHtml(date)}${isMine ? ' · you' : ''}</span>
-        ${!isMine && Auth.get().user ? `<button type="button" class="chip review-report" data-review-id="${Number(r.id)}" aria-label="Report this review" title="Report this review">🚩</button>` : ''}
+        <a href="/u/${encodeURIComponent(r.username)}"><strong>${r.username}</strong></a>
+        <span class="review-date">${date}${isMine ? ' · you' : ''}</span>
+        ${!isMine && Auth.get().user ? html`<button type="button" class="chip review-report" data-review-id="${Number(r.id)}" aria-label="Report this review" title="Report this review">🚩</button>` : ''}
       </div>
-      ${r.body ? `<p class="review-body">${escapeHtml(r.body)}</p>` : ''}
+      ${r.body ? html`<p class="review-body">${r.body}</p>` : ''}
     </div>`;
 }
 
 function reviewFormHTML(myReview) {
   const options = Array.from({ length: 10 }, (_, i) => 10 - i).map((n) => ({ value: n, label: `${n} / 10` }));
-  return `
+  return html`
     <div class="watch-box">
       <h3>${myReview ? '✏️ Edit Your Review' : '✍️ Write a Review'}</h3>
       <form id="review-form">
         <div class="form-field">
           <label>Your Rating</label>
-          ${powSelectHTML({ id: 'review-rating', options, value: myReview?.rating ?? 10 })}
+          ${raw(powSelectHTML({ id: 'review-rating', options, value: myReview?.rating ?? 10 }))}
         </div>
         <div class="form-field">
           <label for="review-body">Your Thoughts (optional)</label>
-          <textarea id="review-body" rows="3" maxlength="2000" style="width:100%;padding:12px 14px;border:2.5px solid var(--ink);border-radius:10px;background:var(--bg2);color:var(--text);font-family:var(--font-body);font-weight:600;resize:vertical">${escapeHtml(myReview?.body || '')}</textarea>
+          <textarea id="review-body" rows="3" maxlength="2000" style="width:100%;padding:12px 14px;border:2.5px solid var(--ink);border-radius:10px;background:var(--bg2);color:var(--text);font-family:var(--font-body);font-weight:600;resize:vertical">${myReview?.body || ''}</textarea>
         </div>
         <div class="hero-actions">
           <button type="submit" class="btn-pow btn-pow--pink">${myReview ? 'UPDATE REVIEW' : 'POST REVIEW'}</button>
-          ${myReview ? '<button type="button" id="review-delete" class="btn-pow btn-pow--outline">DELETE</button>' : ''}
+          ${myReview ? html`<button type="button" id="review-delete" class="btn-pow btn-pow--outline">DELETE</button>` : ''}
         </div>
       </form>
     </div>`;
 }
 
 function reviewLoginPromptHTML() {
-  return `
+  return html`
     <div class="watch-box">
       <h3>💬 Got thoughts on this one?</h3>
       <p style="color:var(--muted);font-weight:600;margin:0 0 12px">Log in to leave a rating and review.</p>
       <div class="hero-actions">
-        <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
-        <a href="#/register" class="btn-pow btn-pow--outline">SIGN UP</a>
+        <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
+        <a href="/register" class="btn-pow btn-pow--outline">SIGN UP</a>
       </div>
     </div>`;
 }
@@ -64,14 +65,14 @@ export function createReviewsUi(api) {
 
   function sectionHTML(reviewsData) {
     const { reviews, average, count } = reviewsData;
-    return `
+    return html`
     <section class="section" id="reviews-section">
       <div class="section-head">
         <h2 class="section-title">💬 Community Reviews</h2>
         <span class="section-sub">${count ? `★ ${average} average from ${count} review${count === 1 ? '' : 's'}` : 'No reviews yet — be the first!'}</span>
       </div>
       <div id="review-form-area">${Auth.get().user ? reviewFormHTML(reviewsData.myReview) : reviewLoginPromptHTML()}</div>
-      <div id="review-list">${reviews.length ? reviews.map((r) => reviewCardHTML(r, r.username === Auth.get().user?.username)).join('') : ''}</div>
+      <div id="review-list">${reviews.map((r) => reviewCardHTML(r, r.username === Auth.get().user?.username))}</div>
     </section>`;
   }
 
@@ -98,7 +99,7 @@ export function createReviewsUi(api) {
       } catch (err) {
         if (err.status === 401) {
           showToast('Log in to save your review!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         showToast(err.message || 'Something went wrong — try again.');

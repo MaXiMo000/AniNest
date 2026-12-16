@@ -45,6 +45,7 @@ import { reviewReportsRouter, adminReviewReportsRouter } from './routes/reviewRe
 import { shareRouter } from './routes/share.js';
 import { freeRouter } from './routes/free.js';
 import { feedRouter } from './routes/feed.js';
+import { jobsRouter } from './routes/jobs.js';
 
 function trustProxyHops() {
   const n = Number(process.env.TRUST_PROXY);
@@ -119,6 +120,9 @@ export function createApp() {
     autoLogging: { ignore: (req) => req.url === '/api/health' },
   }));
   app.use(generalLimiter);
+  // Token-authenticated, not cookie-authenticated, so it sits before the
+  // session and CSRF checks.
+  app.use('/api/jobs', jobsRouter());
   app.use(attachUser);
   app.use(ensureCsrfCookie);
   app.use(verifyCsrf);

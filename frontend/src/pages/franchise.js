@@ -46,7 +46,7 @@ function entryHTML(e, index) {
       <span class="wo-num">${index + 1}</span>
       ${cover}
       <div class="wo-body">
-        ${e.mal_id ? `<a class="wo-title" href="#/anime/${Number(e.mal_id)}">${title}</a>` : `<span class="wo-title">${title}</span>`}
+        ${e.mal_id ? `<a class="wo-title" href="/anime/${Number(e.mal_id)}">${title}</a>` : `<span class="wo-title">${title}</span>`}
         <div class="wo-meta">${escapeHtml(metaLine(e))}</div>
         <div class="wo-tags">
           <span class="wo-tier wo-tier--${e.tier}">${tier.emoji} ${tier.label}</span>
@@ -71,7 +71,7 @@ function progressHTML(f) {
     <div class="wo-progress">
       <div><strong>You're ${done}/${essentials.length}</strong> through the essential ${escapeHtml(f.name)} entries.</div>
       <div class="card-progress-bar" role="progressbar" aria-label="Essential entries completed" aria-valuemin="0" aria-valuemax="${essentials.length}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div>
-      ${next ? `<div>Up next: <a href="#/anime/${Number(next.mal_id)}">${escapeHtml(next.title)}</a></div>` : '<div>All caught up. 🎉</div>'}
+      ${next ? `<div>Up next: <a href="/anime/${Number(next.mal_id)}">${escapeHtml(next.title)}</a></div>` : '<div>All caught up. 🎉</div>'}
     </div>`;
 }
 

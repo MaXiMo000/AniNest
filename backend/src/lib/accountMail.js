@@ -14,12 +14,13 @@ import { renderEmail } from './emailTemplate.js';
 const origin = () => (process.env.FRONTEND_ORIGIN || 'http://localhost:5173').split(',')[0].trim();
 const footer = (why) => ({
   footer: [why, 'AniNest, your anime and manga home base.'],
-  footerLinks: [{ label: 'Open AniNest', url: `${origin()}/#/` }, { label: 'Account settings', url: `${origin()}/#/account` }],
+  footerLinks: [{ label: 'Open AniNest', url: `${origin()}/` }, { label: 'Account settings', url: `${origin()}/account` }],
 });
 const when = () => new Date().toUTCString().replace('GMT', 'UTC');
 
 // The password reset email (routes/auth.js sends it).
 export function passwordResetEmail(username, token) {
+  // Token links keep the old #/ form: what follows the # never reaches a server.
   const url = `${origin()}/#/reset-password?token=${token}`;
   return {
     subject: 'Reset your AniNest password',
@@ -65,7 +66,7 @@ async function verifiedEmail(userId) {
 
 // The "if this wasn't you" part every security email ends with.
 const notYou = {
-  button: { label: 'This wasn’t me: reset my password', url: `${origin()}/#/forgot-password` },
+  button: { label: 'This wasn’t me: reset my password', url: `${origin()}/forgot-password` },
   note: 'If that was you, there’s nothing to do. If it wasn’t, reset your password, then use “Log out other devices” on your account page.',
 };
 

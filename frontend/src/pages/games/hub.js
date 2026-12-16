@@ -64,11 +64,11 @@ export function renderGamesHub(root) {
         <p class="section-sub">${GAME_CATALOG.length} anime games built from our own data. No spoilers, no scraped character art.</p>
       </div>
       <div class="games-hero-actions">
-        <a class="btn-pow btn-pow--blue" href="#/games/stats">📊 My Game Stats${totalPlays ? ` (${totalPlays})` : ''}</a>
-        <a class="btn-pow btn-pow--outline" href="#/games/leaderboard/guess-the-anime">🏆 Leaderboards</a>
+        <a class="btn-pow btn-pow--blue" href="/games/stats">📊 My Game Stats${totalPlays ? ` (${totalPlays})` : ''}</a>
+        <a class="btn-pow btn-pow--outline" href="/games/leaderboard/guess-the-anime">🏆 Leaderboards</a>
       </div>
     </div>
-    ${Auth.get().user ? '' : '<p class="games-login-note">🔒 <a href="#/login">Log in</a> to post scores to the leaderboards and earn XP and badges.</p>'}
+    ${Auth.get().user ? '' : '<p class="games-login-note">🔒 <a href="/login">Log in</a> to post scores to the leaderboards and earn XP and badges.</p>'}
     ${groups.map(([group, heading, sub]) => `
       <section class="games-section">
         <div class="section-head">
@@ -78,8 +78,8 @@ export function renderGamesHub(root) {
         <div class="games-grid fx-stagger">${GAME_CATALOG.filter((g) => g.group === group).map(cardHTML).join('')}</div>
       </section>`).join('')}
     <div class="games-leaderboard-links">
-      <a href="#/leaderboard/xp">⭐ XP Leaderboard</a>
-      <a href="#/games/stats">📊 My Game Stats</a>
+      <a href="/leaderboard/xp">⭐ XP Leaderboard</a>
+      <a href="/games/stats">📊 My Game Stats</a>
     </div>
   `;
 }

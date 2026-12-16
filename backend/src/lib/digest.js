@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { logger } from './logger.js';
-import { isMailEnabled, sendMail } from './mailer.js';
+import { sendMail } from './mailer.js';
 import { anilistAiringForMalIds } from './anilist.js';
 import { friendsActivity } from './feed.js';
 import { describe } from './notifications.js';
@@ -15,7 +15,6 @@ import { renderEmail } from './emailTemplate.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
-const CHECK_MS = 60 * 60 * 1000;
 // Gmail SMTP allows ~500 mails a day; move to Resend (or batch sends) past that.
 const PER_RUN = 100;
 
@@ -43,7 +42,7 @@ export function digestText({ username, token, aired, news, friends }) {
     sections.push({
       title: 'New episodes of shows you’re watching',
       emoji: '📺',
-      items: aired.map((a) => ({ text: a.title, sub: episodesLine(a.episodes), url: `${site}/#/anime/${a.mal_id}` })),
+      items: aired.map((a) => ({ text: a.title, sub: episodesLine(a.episodes), url: `${site}/anime/${a.mal_id}` })),
     });
   }
   if (news.length) {
@@ -52,7 +51,7 @@ export function digestText({ username, token, aired, news, friends }) {
       emoji: '🔔',
       items: news.map((n) => {
         const { message, link } = describe(n);
-        return { text: n.title, sub: message, url: `${site}/${link}` };
+        return { text: n.title, sub: message, url: `${site}${link}` };
       }),
     });
   }
@@ -60,8 +59,8 @@ export function digestText({ username, token, aired, news, friends }) {
     sections.push({
       title: 'From people you follow',
       emoji: '👥',
-      items: friends.map((i) => ({ text: i.title || 'A show', sub: friendLine(i), url: i.mal_id ? `${site}/#/anime/${i.mal_id}` : undefined })),
-      more: { label: 'See all their activity', url: `${site}/#/feed` },
+      items: friends.map((i) => ({ text: i.title || 'A show', sub: friendLine(i), url: i.mal_id ? `${site}/anime/${i.mal_id}` : undefined })),
+      more: { label: 'See all their activity', url: `${site}/feed` },
     });
   }
   const count = aired.length + news.length;
@@ -79,8 +78,9 @@ export function digestText({ username, token, aired, news, friends }) {
       sections,
       footer: ['You got this because you turned on the weekly email. It comes on Sundays.', 'AniNest, your anime and manga home base.'],
       footerLinks: [
-        { label: 'Open AniNest', url: `${site}/#/` },
-        { label: 'Change what you get', url: `${site}/#/account` },
+        { label: 'Open AniNest', url: `${site}/` },
+        { label: 'Change what you get', url: `${site}/account` },
+        // The token stays after the #, which browsers never send to a server.
         { label: 'Unsubscribe', url: `${site}/#/unsubscribe?token=${token}` },
       ],
     }),
@@ -158,11 +158,4 @@ export async function runDigests(nowMs = Date.now()) {
     await db.execute({ sql: 'UPDATE users SET digest_sent_at = ? WHERE id = ?', args: [new Date(nowMs).toISOString(), userId] });
   }
   return sent;
-}
-
-export function startDigests() {
-  if (!isMailEnabled()) return;
-  const run = () => runDigests().catch((err) => logger.error({ err }, 'weekly digest run failed'));
-  setTimeout(run, 60 * 1000).unref();
-  setInterval(run, CHECK_MS).unref();
 }

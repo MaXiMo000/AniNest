@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { logger } from './logger.js';
+import { upstreamFetch } from './upstream.js';
 
 // Transactional email (password reset only, for now). Optional, like
 // Turnstile: with nothing configured the feature reports itself as off and
@@ -33,6 +34,8 @@ function smtpTransport() {
       secure: port === 465,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
     });
   }
   return transport;
@@ -42,7 +45,7 @@ function smtpTransport() {
 export async function sendMail({ to, subject, text, html }) {
   if (sender) return sender({ to, subject, text, html });
   if (useResend()) {
-    const res = await fetch(RESEND_URL, {
+    const res = await upstreamFetch(RESEND_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, text, ...(html ? { html } : {}) }),

@@ -40,8 +40,8 @@ function savePlacement(username, placement) {
 // poster URLs WITHOUT crossorigin, so by the time a user reaches Tier
 // List the browser has usually already cached a non-CORS response for
 // that URL - requesting the identical URL again in CORS mode then fails
-// to load at all (confirmed directly: the same URL succeeds plain but
-// fails with crossOrigin='anonymous' once already cached that way),
+// to load at all (the same URL loads plain but fails with
+// crossOrigin='anonymous' once it is cached that way),
 // showing a broken-image icon instead of the poster. Export needs a
 // CORS-clean image, but it builds its own separate Image() objects (see
 // loadImageForExport below) rather than reusing these <img> elements, so
@@ -125,7 +125,7 @@ function loadImageForExport(url) {
     // loads this exact URL without crossorigin, so the browser very often
     // already has a non-CORS cached response for it by export time - a
     // crossorigin='anonymous' request against that same cached URL fails
-    // to load at all (confirmed directly). A unique query string forces a
+    // to load at all. A unique query string forces a
     // fresh network fetch, which correctly gets AniList/MAL's CORS headers.
     const separator = url.includes('?') ? '&' : '?';
     img.src = `${url}${separator}_export=1`;
@@ -199,7 +199,7 @@ async function exportAsImage(favorites, placement) {
 export function renderTierList(root) {
   document.title = 'Tier List Maker — AniNest';
   const { user } = Auth.get();
-  if (!user) { navigate('#/login'); return; }
+  if (!user) { navigate('/login'); return; }
 
   const favorites = Object.values(Favorites.all());
   if (!favorites.length) {

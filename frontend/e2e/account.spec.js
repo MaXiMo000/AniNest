@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, POOL } from './mockApi.js';
 
-// The screens added by the 2026-09-27 audit fixes: account & privacy,
-// password reset, share buttons, review reports and the admin queue.
+// Account and privacy screens, password reset, share buttons, review
+// reports and the admin queue.
 const API = 'http://localhost:8787';
 const HEADERS = { 'access-control-allow-origin': 'http://localhost:5199', 'access-control-allow-credentials': 'true', 'x-csrf-token': 'test' };
 const reply = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: HEADERS });
@@ -61,7 +61,7 @@ test('reset password: a good link saves and goes to login', async ({ page }) => 
   await page.goto(`/#/reset-password?token=${'a'.repeat(64)}`);
   await page.fill('#password', 'resethorse789');
   await page.click('#reset-form button[type="submit"]');
-  await expect(page).toHaveURL(/#\/login$/);
+  await expect(page).toHaveURL(/\/login$/);
   expect(body).toEqual({ token: 'a'.repeat(64), password: 'resethorse789' });
 });
 

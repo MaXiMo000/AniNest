@@ -3,14 +3,18 @@ import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GENRE_NAMES, TAG_NAMES, EXCLUDE_ONLY } from './vibeParser.js';
 import { cached } from './cache.js';
+import { db } from './db.js';
 import { logger } from './logger.js';
 
 // Vibe search v2 (optional): when the rule-based reader (lib/vibeParser.js)
 // leaves words it didn't understand, Claude Haiku reads the whole request into
 // the same filter shape. Off unless ANTHROPIC_API_KEY is set. Any failure,
-// timeout or spent daily budget falls back to v1, so search never breaks.
+// timeout or spent daily allowance falls back to v1, so search never breaks.
 
 const MODEL = 'claude-haiku-4-5';
+// Each person gets their own daily allowance, so one heavy user (or script)
+// can't spend everyone's; the total stays capped as a ceiling on cost.
+const PERSON_DAILY_LIMIT = Number(process.env.VIBE_AI_PERSON_DAILY_LIMIT) || 25;
 const DAILY_LIMIT = Number(process.env.VIBE_AI_DAILY_LIMIT) || 500;
 const TIMEOUT_MS = 8000;
 
@@ -70,14 +74,24 @@ export function setVibeReader(fn) {
   reader = fn;
 }
 
-let day = '';
-let used = 0;
-function spend() {
-  const today = new Date().toISOString().slice(0, 10);
-  if (today !== day) { day = today; used = 0; }
-  if (used >= DAILY_LIMIT) return false;
-  used += 1;
-  return true;
+// Counts one call against `who`'s allowance for today, then against the
+// day's total; false when either is used up. The person's own count goes
+// first, so someone past their allowance can't wear down the total.
+async function spend(who) {
+  const day = new Date().toISOString().slice(0, 10);
+  const take = async (key, limit) => {
+    const res = await db.execute({
+      sql: `INSERT INTO ai_usage (day, who, used) VALUES (?, ?, 1)
+            ON CONFLICT(day, who) DO UPDATE SET used = used + 1 WHERE used < ?`,
+      args: [day, key, limit],
+    });
+    return Number(res.rowsAffected) > 0;
+  };
+  return (await take(who, PERSON_DAILY_LIMIT)) && take('*', DAILY_LIMIT);
+}
+
+export async function pruneAiUsage() {
+  await db.execute("DELETE FROM ai_usage WHERE day < date('now', '-7 days')");
 }
 
 const clampInt = (n, lo, hi) => (n == null || n < lo || n > hi ? null : n);
@@ -119,13 +133,14 @@ export function toVibe(raw, query) {
 }
 
 // null means "use v1". Kept in the in-memory LRU (free text must not grow the
-// database cache), so a repeated search costs nothing for a day.
-export async function aiParseVibe(query) {
+// database cache), so a repeated search costs nothing for a day. `who` names
+// the person asking: 'u:<user id>' or 'ip:<address>'.
+export async function aiParseVibe(query, who) {
   if (!reader) return null;
   const key = `vibe-ai:${query.trim().toLowerCase().replace(/\s+/g, ' ')}`;
   try {
     const raw = await cached(key, 24 * 3600 * 1000, async () => {
-      if (!spend()) throw new Error('daily vibe AI budget spent');
+      if (!(await spend(who))) throw new Error('daily vibe AI allowance spent');
       const out = await reader(query);
       if (!out) throw new Error('no filters returned');
       return out;

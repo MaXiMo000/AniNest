@@ -16,14 +16,14 @@ const TTL = 60 * 60 * 1000;
 
 studiosRouter.get('/:name', asyncRoute(async (req, res) => {
   const name = String(req.params.name).slice(0, 100);
-  const data = await cached(`studio:${name.toLowerCase()}`, TTL, () => anilistStudioByName(name));
+  const data = await cached(`studio:${name.toLowerCase()}`, TTL, () => anilistStudioByName(name), { stale: true });
   if (!data) return res.status(404).json({ error: 'Studio not found.' });
   res.json(data);
 }));
 
 peopleRouter.get('/:name', asyncRoute(async (req, res) => {
   const name = String(req.params.name).slice(0, 100);
-  const data = await cached(`staff:${name.toLowerCase()}`, TTL, () => anilistStaffByName(name));
+  const data = await cached(`staff:${name.toLowerCase()}`, TTL, () => anilistStaffByName(name), { stale: true });
   if (!data) return res.status(404).json({ error: 'Person not found.' });
   res.json(data);
 }));
