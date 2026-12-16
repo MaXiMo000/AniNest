@@ -93,6 +93,7 @@ Also: installable as a PWA, works on phones, and the site stays up when an upstr
 AniNest/
   frontend/          Vite SPA (src/main.js, src/lib, src/pages)
   backend/           Express API (src/app.js, src/server.js, src/lib, src/routes, src/middleware)
+    src/migrations/  numbered SQL migrations, applied in order on boot (src/lib/migrate.js)
     test/            integration test suite (node:test)
   render.yaml        Render Blueprint for both services
   DEPLOY.md          deployment guide
