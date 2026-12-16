@@ -3274,6 +3274,38 @@ test('vibe search v2: the AI reader handles words the rules miss, and falls back
   }
 });
 
+test('vibe search v2: each person has their own daily AI allowance under a total ceiling', async () => {
+  const { setVibeSources } = await import('../src/lib/vibeSearch.js');
+  const { setVibeReader } = await import('../src/lib/vibeAi.js');
+  const empty = { genres: ['Sci-Fi'], tags: [], excludeGenres: [], excludeTags: [], minEpisodes: null, maxEpisodes: null, formats: [], yearFrom: null, yearTo: null, status: null, like: null };
+  let asked = 0;
+  setVibeSources({ vibe: async () => [], like: async () => null });
+  setVibeReader(async () => { asked += 1; return empty; });
+  // Every query differs (each is read once, then cached) and has a word the rules don't know.
+  let n = 0;
+  const ask = (agent) => agent.get(`/api/anime/vibe?q=${encodeURIComponent(`zorblaxian ${(n += 1)}`)}`).then((r) => r.json.parsed.source);
+  const day = new Date().toISOString().slice(0, 10);
+  try {
+    const heavy = await registeredAgent();
+    const sources = [];
+    for (let i = 0; i < 26; i += 1) sources.push(await ask(heavy.agent)); // eslint-disable-line no-await-in-loop
+    assert.deepEqual(sources.slice(0, 25), Array(25).fill('ai'));
+    assert.equal(sources[25], 'rules', 'the 26th call that day falls back to the rules');
+    assert.equal(asked, 25);
+
+    const other = await registeredAgent();
+    assert.equal(await ask(other.agent), 'ai', 'someone else still has their own allowance');
+    assert.equal(await ask(makeAgent()), 'ai', 'and so does a signed-out visitor');
+
+    await db.execute({ sql: "INSERT INTO ai_usage (day, who, used) VALUES (?, '*', 500) ON CONFLICT(day, who) DO UPDATE SET used = 500", args: [day] });
+    assert.equal(await ask((await registeredAgent()).agent), 'rules', 'the total for everyone caps the day');
+  } finally {
+    setVibeSources(null);
+    setVibeReader(null);
+    await db.execute({ sql: 'DELETE FROM ai_usage WHERE day = ?', args: [day] });
+  }
+});
+
 test('taste match: genre profile, agreement on shared shows, weighting by overlap', async () => {
   const { tasteMatch } = await import('../src/lib/taste.js');
   const fav = (mal_id, status, genres) => ({ mal_id, title: `Show ${mal_id}`, status, genres });

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 import * as animeSource from '../lib/animeSource.js';
 import { db } from '../lib/db.js';
 import { franchiseForAnime } from '../lib/franchiseStore.js';
@@ -70,7 +71,7 @@ animeRouter.get('/genres', asyncRoute(async (_req, res) => {
 animeRouter.get('/vibe', asyncRoute(async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!q || q.length > 200) return res.status(400).json({ error: 'Describe what you want to watch in up to 200 characters.' });
-  res.json(await vibeSearch(q));
+  res.json(await vibeSearch(q, req.user ? `u:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`));
 }));
 
 animeRouter.get('/random', asyncRoute(async (_req, res) => {

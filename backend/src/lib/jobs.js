@@ -9,6 +9,7 @@ import { pollMangaUpdates } from './mangaUpdates.js';
 import { checkWatchSources } from './watchSourceHealth.js';
 import { isConfigured as youtubeConfigured } from './youtube.js';
 import { warmPopular } from './cacheWarmup.js';
+import { pruneAiUsage } from './vibeAi.js';
 
 // Background jobs. The hosting plan puts the server to sleep when nobody is
 // using it, and in-process timers sleep with it, so a job runs whenever it is
@@ -23,7 +24,7 @@ const HOUR_MS = 60 * 60 * 1000;
 const EARLY_OK = 0.1;
 
 export const JOBS = {
-  prune: { everyMs: HOUR_MS, run: async () => { await Promise.all([pruneExpiredSessions(), pruneLoginFailures()]); return {}; } },
+  prune: { everyMs: HOUR_MS, run: async () => { await Promise.all([pruneExpiredSessions(), pruneLoginFailures(), pruneAiUsage()]); return {}; } },
   // Only sends on Sundays from 09:00 UTC; an hourly check catches up from there.
   digests: { everyMs: HOUR_MS, enabled: isMailEnabled, run: async () => ({ sent: await runDigests() }) },
   'prediction-reminders': { everyMs: HOUR_MS, run: async () => { await runPredictionReminders(); return {}; } },
