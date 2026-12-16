@@ -27,7 +27,7 @@ describe('whenServerAwake', () => {
     expect(root.querySelector('.cold-start h1').textContent).toBe('AniNest is waking up');
     expect(root.querySelector('[role="status"]')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(root.querySelector('.cold-start-elapsed').textContent).toBe('11 s');
+    expect(root.querySelector('.cold-start-elapsed').textContent).toBe('0:11');
     await vi.advanceTimersByTimeAsync(30_000);
     expect(await p).toBe('me');
     expect(vi.getTimerCount()).toBe(0);

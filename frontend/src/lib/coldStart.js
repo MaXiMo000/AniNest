@@ -19,7 +19,7 @@ export function coldStartHTML() {
       <h1 class="section-title">AniNest is waking up</h1>
       <p class="cold-start-note" aria-live="polite">The server naps when nobody is around. It takes about a minute to start, and this page opens by itself when it’s ready.</p>
       <div class="cold-start-bar" aria-hidden="true"><span></span></div>
-      <p class="cold-start-elapsed" aria-hidden="true">0 s</p>
+      <p class="cold-start-elapsed" aria-hidden="true">0:00</p>
     </section>`;
 }
 
@@ -36,7 +36,7 @@ export async function whenServerAwake(root, attempt) {
     let slowSaid = false;
     ticker = setInterval(() => {
       const s = Math.floor((Date.now() - started) / 1000);
-      elapsed.textContent = `${s} s`;
+      elapsed.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       if (s >= SLOW_AFTER_S && !slowSaid) {
         slowSaid = true;
         note.textContent = 'This is taking longer than usual. Still trying…';
