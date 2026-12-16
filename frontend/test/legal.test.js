@@ -16,7 +16,7 @@ describe('privacy policy and terms', () => {
   it('the terms bind video watching to YouTube’s terms and link the privacy policy', () => {
     const root = page(renderTerms);
     expect(document.title).toBe('Terms of Use — AniNest');
-    expect(hrefs(root)).toEqual(expect.arrayContaining(['https://www.youtube.com/t/terms', '#/privacy']));
+    expect(hrefs(root)).toEqual(expect.arrayContaining(['https://www.youtube.com/t/terms', '/privacy']));
   });
 
   it('every outside link opens safely in a new tab', () => {

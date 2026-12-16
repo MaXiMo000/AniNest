@@ -73,7 +73,7 @@ export function recordLocalResult(slug, score, legacyBestKey) {
 
 export function challengeUrl(path, params = {}) {
   const qs = new URLSearchParams({ ...params, seed: params.seed || newSeed() });
-  return `${window.location.origin}${window.location.pathname}#${path}?${qs}`;
+  return `${window.location.origin}${path}?${qs}`;
 }
 
 export async function shareOrCopy(text, url) {
@@ -117,8 +117,8 @@ export function gameOverHTML({
       <div class="hero-actions" style="justify-content:center;margin-top:20px">
         <button class="btn-pow btn-pow--pink" id="play-again">🔄 PLAY AGAIN</button>
         ${challenge ? '<button class="btn-pow btn-pow--blue" id="challenge-friend">⚔️ CHALLENGE A FRIEND</button>' : ''}
-        ${leaderboard ? `<a href="#/games/leaderboard/${slug}" class="btn-pow btn-pow--outline">🏆 Leaderboard</a>` : ''}
-        <a href="#/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
+        ${leaderboard ? `<a href="/games/leaderboard/${slug}" class="btn-pow btn-pow--outline">🏆 Leaderboard</a>` : ''}
+        <a href="/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
       </div>
     </div>`;
 }

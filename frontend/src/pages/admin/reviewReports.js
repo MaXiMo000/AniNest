@@ -7,11 +7,11 @@ import { Auth } from '../../lib/authStore.js';
 // or dismiss its reports. See backend/src/routes/reviewReports.js.
 function itemHTML(r) {
   const KIND = { anime: ['anime', 'Anime'], manga: ['manga', 'Manga'], novel: ['novel', 'Light novel'] }[r.kind] || ['manga', 'Manga'];
-  const link = `#/${KIND[0]}/${encodeURIComponent(r.title_id)}`;
+  const link = `/${KIND[0]}/${encodeURIComponent(r.title_id)}`;
   return html`
     <div class="watch-box" data-kind="${r.kind}" data-id="${Number(r.reviewId)}">
       <h3>🚩 ${Number(r.reports)} report${r.reports === 1 ? '' : 's'} · <a href="${link}">${KIND[1]} review</a> by
-        <a href="#/u/${encodeURIComponent(r.username)}">${r.username}</a> (${Number(r.rating)}/10)</h3>
+        <a href="/u/${encodeURIComponent(r.username)}">${r.username}</a> (${Number(r.rating)}/10)</h3>
       <p class="review-body">${r.body || '(no text, rating only)'}</p>
       ${r.reasons ? html`<p class="section-sub">Reasons: ${r.reasons}</p>` : ''}
       <div class="hero-actions">

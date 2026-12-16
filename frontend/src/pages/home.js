@@ -52,7 +52,7 @@ function sectionFallback() {
 // looks identical to what scrolled off, with no jump or gap.
 function tickerHTML(airingToday) {
   if (!airingToday.length) return '';
-  const itemHTML = (a) => `<a class="ticker-item" href="#/anime/${Number(a.mal_id) || 0}">${escapeHtml(a.title)}</a>`;
+  const itemHTML = (a) => `<a class="ticker-item" href="/anime/${Number(a.mal_id) || 0}">${escapeHtml(a.title)}</a>`;
   const items = airingToday.slice(0, 16).map(itemHTML).join('');
   return `
     <div class="ticker-bar">
@@ -128,7 +128,7 @@ export async function renderHome(root) {
     <section class="section">
       <div class="section-head">
         <h2 class="section-title">🍁 This Season</h2>
-        <a href="#/browse?sort=season" class="chip">See all →</a>
+        <a href="/browse?sort=season" class="chip">See all →</a>
       </div>
       ${seasonNow ? cardGrid(seasonNow.slice(0, 12)) : sectionFallback()}
     </section>
@@ -136,7 +136,7 @@ export async function renderHome(root) {
     <section class="section">
       <div class="section-head">
         <h2 class="section-title">🏆 All-Time Top Rated</h2>
-        <a href="#/browse?sort=top" class="chip">See all →</a>
+        <a href="/browse?sort=top" class="chip">See all →</a>
       </div>
       ${topAnime ? cardRail(topAnime.slice(0, 14)) : sectionFallback()}
     </section>
@@ -147,14 +147,14 @@ export async function renderHome(root) {
       </div>
       <div class="genre-grid">
         ${FEATURED_GENRES.map((g) => `
-          <a class="genre-tile" style="background:${genreGradient(g.id)}" href="#/browse?genre=${g.id}">${escapeHtml(g.name)}</a>
+          <a class="genre-tile" style="background:${genreGradient(g.id)}" href="/browse?genre=${g.id}">${escapeHtml(g.name)}</a>
         `).join('')}
       </div>
     </section>
   `;
 
   root.querySelectorAll('[data-open]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate(`#/anime/${btn.dataset.open}`));
+    btn.addEventListener('click', () => navigate(`/anime/${btn.dataset.open}`));
   });
   root.querySelectorAll('#retry-section').forEach((btn) => {
     btn.addEventListener('click', () => renderHome(root));
@@ -167,7 +167,7 @@ export async function renderHome(root) {
       luckyBtn.disabled = true;
       try {
         const { data } = await Api.randomAnime();
-        navigate(`#/anime/${data.mal_id}`);
+        navigate(`/anime/${data.mal_id}`);
       } catch {
         luckyBtn.textContent = '🎲 FEELING LUCKY';
         luckyBtn.disabled = false;

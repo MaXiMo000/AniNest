@@ -33,7 +33,7 @@ function formHTML(anime) {
         </div>
         <div class="hero-actions">
           <button type="submit" class="btn-pow btn-pow--pink">SUBMIT FOR REVIEW</button>
-          <a href="#/anime/${anime.mal_id}" class="btn-pow btn-pow--outline">CANCEL</a>
+          <a href="/anime/${anime.mal_id}" class="btn-pow btn-pow--outline">CANCEL</a>
         </div>
       </form>
     </div>`;
@@ -45,8 +45,8 @@ function loginPromptHTML(malId) {
       <span class="big-emoji">🔒</span>
       Log in to suggest a free watch link.
       <div class="hero-actions" style="justify-content:center;margin-top:16px">
-        <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
-        <a href="#/anime/${malId}" class="btn-pow btn-pow--outline">BACK</a>
+        <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
+        <a href="/anime/${malId}" class="btn-pow btn-pow--outline">BACK</a>
       </div>
     </div>`;
 }
@@ -72,7 +72,7 @@ export async function renderWatchSourceSubmit(root, id) {
       try {
         await WatchSources.submit(anime.mal_id, url, channel);
         showToast('Thanks! Submitted for review.');
-        navigate(`#/anime/${anime.mal_id}`);
+        navigate(`/anime/${anime.mal_id}`);
       } catch (err) {
         showToast(err.message || 'Something went wrong — try again.');
         submitBtn.disabled = false;

@@ -16,7 +16,7 @@ function formatTimestamp(seconds) {
 // the global delegated click handler (wireCardEvents in main.js) for
 // navigation. A real anchor here would double-navigate: the delegated
 // handler has no data-id to key off an <a>, so it would jump to
-// "#/anime/undefined" for an instant before the native anchor click
+// "/anime/undefined" for an instant before the native anchor click
 // corrected it to the right href.
 function resultCardHTML(r) {
   const pct = Math.round(r.similarity * 100);

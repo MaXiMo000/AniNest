@@ -53,7 +53,7 @@ Full stack with no framework on either side: a Vite + vanilla JS single-page app
 - Visual novels from VNDB, including complete official freeware.
 
 **Community and gamification**
-- Accounts, public profiles (`#/u/<username>`) and achievement badges (including daily-win, game-variety and per-game
+- Accounts, public profiles (`/u/<username>`) and achievement badges (including daily-win, game-variety and per-game
   mastery badges).
 - **XP and levels** earned from your activity (favorites, reviews, completions, game streaks, daily challenges, approved
   links), with a global **XP leaderboard**.
@@ -67,7 +67,7 @@ Full stack with no framework on either side: a Vite + vanilla JS single-page app
   - **Name That Opening** (12-second clips from AnimeThemes), **Timeline** (sort by release year), **Emoji Plot**,
     **Cast Call** (main cast and voice actors), **Studio Match** and **Source Material**.
   - **Taste Quiz**: 8 questions drawn from 33, a taste persona and three picks with reasons.
-  - **My Game Stats** (`#/games/stats`): plays, bests, averages, weekly bests, ranks and recent-run sparklines.
+  - **My Game Stats** (`/games/stats`): plays, bests, averages, weekly bests, ranks and recent-run sparklines.
 - **Profile taste dashboard**: completion rate, estimated time watched, watch status and top genres.
 - **Light and dark themes** (toggle in the header).
 - **Notifications**: a header bell for new free episodes of anime you follow and new chapters of manga you're reading.
@@ -81,7 +81,7 @@ Also: installable as a PWA, works on phones, and the site stays up when an upstr
 
 | | |
 |---|---|
-| Frontend | Vite, vanilla JS modules, hash router, hand-written CSS, `vite-plugin-pwa` |
+| Frontend | Vite, vanilla JS modules, a History API router with real page URLs, hand-written CSS, `vite-plugin-pwa` |
 | Backend | Node 22+, Express, `zod`, `helmet`, `express-rate-limit`, `bcryptjs`, `pino` |
 | Database | SQLite through `@libsql/client`: a local file in development, [Turso](https://turso.tech) in production |
 | Data | [AniList](https://anilist.co), [Jikan](https://jikan.moe), [MangaDex](https://mangadex.org), [AnimeThemes](https://animethemes.moe), [trace.moe](https://trace.moe), [Project Gutenberg](https://www.gutenberg.org), [LibriVox](https://librivox.org), YouTube Data API |

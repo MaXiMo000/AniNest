@@ -135,11 +135,11 @@ const headerBell = document.getElementById('header-bell');
 function renderAuthArea() {
   const { user } = Auth.get();
   authArea.innerHTML = user
-    ? html`<a href="#/account" class="user-chip" data-route="/account"><span class="user-avatar">${user.username[0]?.toUpperCase() || '?'}</span><span class="user-name">${user.username}</span><span class="user-sub">View account</span></a>`
-    : `<span class="auth-links"><a href="#/login">Log In</a><a href="#/register" class="btn-pow btn-pow--sm">Sign Up</a></span>`;
+    ? html`<a href="/account" class="user-chip" data-route="/account"><span class="user-avatar">${user.username[0]?.toUpperCase() || '?'}</span><span class="user-name">${user.username}</span><span class="user-sub">View account</span></a>`
+    : `<span class="auth-links"><a href="/login">Log In</a><a href="/register" class="btn-pow btn-pow--sm">Sign Up</a></span>`;
   // Outside the nav, so it stays in the top bar on phones too.
   headerBell.innerHTML = user
-    ? '<a href="#/notifications" class="nav-bell" aria-label="Notifications" title="Notifications">🔔<span id="notif-count" class="fav-count" hidden>0</span></a>'
+    ? '<a href="/notifications" class="nav-bell" aria-label="Notifications" title="Notifications">🔔<span id="notif-count" class="fav-count" hidden>0</span></a>'
     : '';
   // Drives the [data-admin-only] nav link's visibility (see index.html /
   // style.css) - CSS-gated rather than conditionally rendered HTML, so it's
@@ -266,7 +266,7 @@ const searchInput = document.getElementById('search-input');
 searchForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const q = searchInput.value.trim();
-  navigate(q ? `#/browse?q=${encodeURIComponent(q)}` : '#/browse');
+  navigate(q ? `/browse?q=${encodeURIComponent(q)}` : '/browse');
 });
 
 // Tablet/phone menu: the nav slides in as a drawer over a scrim. Escape, the
@@ -287,7 +287,7 @@ document.getElementById('nav-scrim').addEventListener('click', () => setNavOpen(
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setNavOpen(false); navToggle.focus(); }
 });
-window.addEventListener('hashchange', () => setNavOpen(false));
+window.addEventListener('routechange', () => setNavOpen(false));
 
 // Phones keep the header to one row: the search box opens from a button.
 const searchToggle = document.getElementById('search-toggle');
@@ -297,7 +297,7 @@ function setSearchOpen(open) {
   if (open) document.getElementById('search-input').focus();
 }
 searchToggle.addEventListener('click', () => setSearchOpen(!document.body.classList.contains('search-open')));
-window.addEventListener('hashchange', () => setSearchOpen(false));
+window.addEventListener('routechange', () => setSearchOpen(false));
 
 // Header "More"/"Library" dropdowns - click-toggled (not hover-only) so it
 // works the same on touch and mouse. Opening one closes any other that's

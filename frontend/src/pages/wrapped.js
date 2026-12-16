@@ -44,7 +44,7 @@ function pageHTML(w, sofar) {
       <section class="together-box">
         <h2>Most watched</h2>
         <ol class="wrapped-list">
-          ${w.topShows.map((s) => `<li><a href="#/anime/${Number(s.mal_id)}">${escapeHtml(s.title)}</a><span>${plural(s.episodes, 'ep')}</span></li>`).join('')}
+          ${w.topShows.map((s) => `<li><a href="/anime/${Number(s.mal_id)}">${escapeHtml(s.title)}</a><span>${plural(s.episodes, 'ep')}</span></li>`).join('')}
         </ol>
       </section>
       <section class="together-box">
@@ -190,7 +190,7 @@ export async function renderWrapped(root, params) {
   document.title = `Wrapped ${year} — AniNest`;
   if (!Auth.get().user) {
     root.innerHTML = emptyHTML('Log in to see your year in anime.', '🎁')
-      + '<p style="text-align:center"><a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a></p>';
+      + '<p style="text-align:center"><a href="/login" class="btn-pow btn-pow--pink">LOG IN</a></p>';
     return;
   }
   root.innerHTML = `

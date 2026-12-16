@@ -1,9 +1,9 @@
 import { apiPost } from '../lib/http.js';
-import { navigate } from '../lib/router.js';
+import { navigate, clearQuery } from '../lib/router.js';
 import { escapeHtml, showToast } from '../lib/ui.js';
 
 // "Forgot password?" (asks for an email) and the page the emailed link opens
-// (#/reset-password?token=...). See backend/src/routes/auth.js /forgot, /reset.
+// (/#/reset-password?token=...). See backend/src/routes/auth.js /forgot, /reset.
 
 function errorHTML(message) {
   return `<div class="form-error">💥 ${escapeHtml(message)}</div>`;
@@ -23,7 +23,7 @@ export function renderForgotPassword(root) {
         </div>
         <button type="submit" class="btn-pow btn-pow--pink" style="width:100%">SEND RESET LINK</button>
       </form>
-      <p class="auth-switch">Remembered it? <a href="#/login">Log in</a></p>
+      <p class="auth-switch">Remembered it? <a href="/login">Log in</a></p>
     </div>`;
 
   const form = root.querySelector('#forgot-form');
@@ -46,6 +46,7 @@ export function renderForgotPassword(root) {
 export function renderResetPassword(root, params) {
   document.title = 'Reset Password — AniNest';
   const token = params.get('token') || '';
+  clearQuery();
   root.innerHTML = `
     <div class="auth-page">
       <h1>New Password 🔐</h1>
@@ -70,7 +71,7 @@ export function renderResetPassword(root, params) {
     try {
       await apiPost('/api/auth/reset', { token, password: form.password.value });
       showToast('Password changed. Log in with the new one.');
-      navigate('#/login');
+      navigate('/login');
     } catch (err) {
       errBox.innerHTML = errorHTML(err.message || 'That reset link didn’t work.');
       btn.disabled = false;

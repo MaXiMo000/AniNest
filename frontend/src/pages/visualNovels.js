@@ -4,7 +4,7 @@ import { navigate } from '../lib/router.js';
 import { escapeHtml, emptyHTML, errorHTML, skeletonGrid, skeletonDetail, wireRetry } from '../lib/ui.js';
 
 // Visual novels from VNDB (backend/src/routes/visualNovels.js): browse
-// (#/vn, with "free only") and one VN (#/vn/:id). Only all-ages VNs without
+// (/vn, with "free only") and one VN (/vn/:id). Only all-ages VNs without
 // sexual content reach the page; buying and playing links go to official
 // stores.
 
@@ -15,7 +15,7 @@ const tabsHTML = novelTabsHTML;
 function vnCardHTML(v) {
   const meta = [v.released?.slice(0, 4), v.hours ? `~${v.hours}h` : null].filter(Boolean).join(' · ');
   return `
-    <a class="manga-card" href="#/vn/${escapeHtml(v.id)}">
+    <a class="manga-card" href="/vn/${escapeHtml(v.id)}">
       <div class="poster-wrap">
         ${v.image ? `<img src="${escapeHtml(v.image)}" alt="${escapeHtml(v.title)}" loading="lazy" />` : '<div class="vn-no-cover" aria-hidden="true">🎮</div>'}
         <span class="card-type">Visual Novel</span>
@@ -41,7 +41,7 @@ export async function renderVnBrowse(root, params) {
     if (next.sort !== 'popular') p.set('sort', next.sort);
     if (next.free) p.set('free', '1');
     if (next.page > 1) p.set('page', next.page);
-    return `#/vn${p.toString() ? `?${p}` : ''}`;
+    return `/vn${p.toString() ? `?${p}` : ''}`;
   };
   root.innerHTML = `
     <div class="section-head">

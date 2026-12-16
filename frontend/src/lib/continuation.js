@@ -12,8 +12,8 @@ function sectionHTML(d) {
   const { source, consensus: c, mine } = d;
   const kind = source?.format || 'manga';
   const findIt = source?.novelId
-    ? `<a href="#/novel/${Number(source.novelId)}">Open it in Light Novels →</a>`
-    : `<a href="#/manga?q=${encodeURIComponent(source?.title || '')}">Find it in Manga →</a>`;
+    ? `<a href="/novel/${Number(source.novelId)}">Open it in Light Novels →</a>`
+    : `<a href="/manga?q=${encodeURIComponent(source?.title || '')}">Find it in Manga →</a>`;
   const sourceLine = source
     ? `Based on the ${escapeHtml(kind.toLowerCase())} <strong>${escapeHtml(source.title)}</strong>. ${findIt}`
     : '';
@@ -34,7 +34,7 @@ function sectionHTML(d) {
         <button class="btn-pow btn-pow--pink btn-pow--sm" type="submit">SAVE</button>
         ${mine ? '<button class="chip" type="button" data-remove>Remove mine</button>' : ''}
       </form>
-    </details>` : '<p class="section-sub"><a href="#/login">Log in</a> to say where the anime stops.</p>';
+    </details>` : '<p class="section-sub"><a href="/login">Log in</a> to say where the anime stops.</p>';
   return `
     <section class="section continuation">
       <div class="section-head"><h2 class="section-title">📖 Continue in the ${escapeHtml(kind)}</h2></div>

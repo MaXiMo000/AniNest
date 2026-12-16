@@ -16,7 +16,7 @@ function showCodeStep(root, ticket) {
       </div>
       <button type="submit" class="btn-pow btn-pow--pink" style="width:100%">VERIFY</button>
     </form>
-    <p class="auth-switch"><a href="#/login" id="restart-login">Start over</a></p>`;
+    <p class="auth-switch"><a href="/login" id="restart-login">Start over</a></p>`;
   const form = box.querySelector('#code-form');
   const errBox = box.querySelector('#auth-error');
   box.querySelector('#restart-login').addEventListener('click', (e) => { e.preventDefault(); renderLogin(root); });
@@ -29,7 +29,7 @@ function showCodeStep(root, ticket) {
     try {
       await Auth.loginSecondStep(ticket, form.code.value.trim());
       showToast('Welcome back!');
-      navigate('#/');
+      navigate('/');
     } catch (err) {
       if (err.restart) { renderLogin(root); showToast(err.message); return; }
       errBox.innerHTML = `<div class="form-error">💥 ${escapeHtml(err.message || 'That code didn’t work.')}</div>`;
@@ -41,7 +41,7 @@ function showCodeStep(root, ticket) {
 
 export function renderLogin(root) {
   document.title = 'Log In — AniNest';
-  if (Auth.get().user) { navigate('#/account'); return; }
+  if (Auth.get().user) { navigate('/account'); return; }
 
   root.innerHTML = `
     <div class="auth-page">
@@ -59,8 +59,8 @@ export function renderLogin(root) {
         </div>
         <button type="submit" class="btn-pow btn-pow--pink" style="width:100%">LOG IN</button>
       </form>
-      <p class="auth-switch"><a href="#/forgot-password">Forgot your password?</a></p>
-      <p class="auth-switch">New here? <a href="#/register">Create an account</a></p>
+      <p class="auth-switch"><a href="/forgot-password">Forgot your password?</a></p>
+      <p class="auth-switch">New here? <a href="/register">Create an account</a></p>
     </div>
   `;
 
@@ -78,7 +78,7 @@ export function renderLogin(root) {
       const result = await Auth.login(identifier, password);
       if (result?.twoFactor) { showCodeStep(root, result.ticket); return; }
       showToast('Welcome back!');
-      navigate('#/');
+      navigate('/');
     } catch (err) {
       errBox.innerHTML = `<div class="form-error">💥 ${escapeHtml(err.message || 'Login failed.')}</div>`;
       submitBtn.disabled = false;

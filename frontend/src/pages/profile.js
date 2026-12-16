@@ -29,7 +29,7 @@ async function loadTasteMatch(root, username) {
     slot.innerHTML = html`<div class="taste-match"><p class="muted-note">Add at least ${Number(res.minList)} anime to both your lists to see how your tastes compare.</p></div>`;
     return;
   }
-  const titles = (list) => list.map((a, i) => html`${i ? ', ' : ''}<a href="#/anime/${Number(a.mal_id)}">${a.title}</a>`);
+  const titles = (list) => list.map((a, i) => html`${i ? ', ' : ''}<a href="/anime/${Number(a.mal_id)}">${a.title}</a>`);
   slot.innerHTML = html`
     <div class="taste-match">
       <div class="taste-match-score"><strong>${Number(m.percent)}%</strong> taste match 🎯</div>
@@ -49,7 +49,7 @@ function followHTML(follows, username) {
   const button = me && !own
     ? `<button class="chip follow-btn${follows.isFollowing ? ' is-following' : ''}" id="follow-btn" aria-pressed="${follows.isFollowing}">${follows.isFollowing ? '✓ Following' : '➕ Follow'}</button>`
     : '';
-  return `<div class="hero-actions profile-actions profile-actions--12">${counts}${button}${own ? '<a href="#/feed" class="chip">👥 Friends’ Activity</a>' : ''}</div>`;
+  return `<div class="hero-actions profile-actions profile-actions--12">${counts}${button}${own ? '<a href="/feed" class="chip">👥 Friends’ Activity</a>' : ''}</div>`;
 }
 
 function wireFollow(root, username, follows) {
@@ -223,7 +223,7 @@ export async function renderProfile(root, username) {
       ${followHTML(data.follows, user.username)}
       ${xpCardHTML(xp)}
       ${badgesRowHTML(badges)}
-      <div class="hero-actions profile-actions"><a href="#/leaderboard/xp" class="chip">🏆 XP Leaderboard</a>${shareButtonHTML('📤 Share profile').replace('btn-pow btn-pow--outline', 'chip')}</div>
+      <div class="hero-actions profile-actions"><a href="/leaderboard/xp" class="chip">🏆 XP Leaderboard</a>${shareButtonHTML('📤 Share profile').replace('btn-pow btn-pow--outline', 'chip')}</div>
     </div>
 
     <div id="taste-match"></div>
@@ -242,7 +242,7 @@ export async function renderProfile(root, username) {
       ${shownReviews.length
         ? shownReviews.map((r) => {
           const anime = animeByMalId.get(r.mal_id);
-          return reviewRowHTML(r, { href: `#/anime/${Number(r.mal_id)}`, title: anime?.title || `Anime #${Number(r.mal_id)}`, img: anime ? imageOf(anime) : '' });
+          return reviewRowHTML(r, { href: `/anime/${Number(r.mal_id)}`, title: anime?.title || `Anime #${Number(r.mal_id)}`, img: anime ? imageOf(anime) : '' });
         }).join('')
         : emptyHTML('No reviews yet.', '📝')}
     </section>
@@ -252,7 +252,7 @@ export async function renderProfile(root, username) {
       <div class="section-head"><h2 class="section-title">📖 Manga Reviews</h2></div>
       ${shownMangaReviews.map((r) => {
     const manga = mangaById.get(r.manga_id);
-    return reviewRowHTML(r, { href: `#/manga/${encodeURIComponent(r.manga_id)}`, title: manga?.title || 'A manga', img: mangaImg(manga?.coverImage) });
+    return reviewRowHTML(r, { href: `/manga/${encodeURIComponent(r.manga_id)}`, title: manga?.title || 'A manga', img: mangaImg(manga?.coverImage) });
   }).join('')}
     </section>` : ''}
   `;

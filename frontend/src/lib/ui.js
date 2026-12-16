@@ -242,7 +242,7 @@ export function wireCardEvents(container, { onOpen } = {}) {
           favBtn.textContent = wasFav ? '💖' : '🤍';
           favBtn.classList.toggle('is-fav', wasFav);
           showToast('Log in to save favorites!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         favBtn.textContent = result.isFav ? '💖' : '🤍';
@@ -274,14 +274,14 @@ export function wireCardEvents(container, { onOpen } = {}) {
     const card = e.target.closest('.anime-card[data-id]');
     if (card && Number(card.dataset.id) > 0 && !e.target.closest('a[href]')) {
       if (onOpen) onOpen(Number(card.dataset.id));
-      else window.location.hash = `#/anime/${Number(card.dataset.id)}`;
+      else navigate(`/anime/${Number(card.dataset.id)}`);
     }
   });
 }
 
 // Manga equivalent of wireCardEvents - kept as its own separate function
 // rather than a generalization of it, since wireCardEvents is hard-wired
-// to Favorites/mal_id/#/anime/:id and forcing it to branch on content type
+// to Favorites/mal_id//anime/:id and forcing it to branch on content type
 // would tangle two unrelated stores into one function.
 export function wireMangaCardEvents(container, { onOpen } = {}) {
   container.addEventListener('click', (e) => {
@@ -303,7 +303,7 @@ export function wireMangaCardEvents(container, { onOpen } = {}) {
           favBtn.textContent = wasFav ? '💖' : '🤍';
           favBtn.classList.toggle('is-fav', wasFav);
           showToast('Log in to save favorites!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         favBtn.textContent = result.isFav ? '💖' : '🤍';
@@ -318,11 +318,11 @@ export function wireMangaCardEvents(container, { onOpen } = {}) {
     }
     // Only real manga cards: novel, classic and visual-novel cards reuse the
     // .manga-card look but are plain links, and opening them here as well
-    // pushed a stray #/manga/undefined into history (Back landed on it).
+    // pushed a stray /manga/undefined into history (Back landed on it).
     const card = e.target.closest('.manga-card[data-manga-id]');
     if (card && card.dataset.mangaId && !e.target.closest('a[href]')) {
       if (onOpen) onOpen(card.dataset.mangaId);
-      else window.location.hash = `#/manga/${encodeURIComponent(card.dataset.mangaId)}`;
+      else navigate(`/manga/${encodeURIComponent(card.dataset.mangaId)}`);
     }
   });
 }

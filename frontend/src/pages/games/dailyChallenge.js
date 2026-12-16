@@ -24,11 +24,11 @@ const KINDS = {
     emoji: '📅',
     noun: 'anime',
     path: '/games/daily',
-    other: { path: '#/games/manga-daily', label: '📖 Try the Manga Daily' },
+    other: { path: '/games/manga-daily', label: '📖 Try the Manga Daily' },
     storagePrefix: 'aninest_daily_',
     state: () => Games.daily(),
     guess: (date, round, choice) => Games.dailyGuess(date, round, choice),
-    link: (answer) => `#/anime/${Number(answer.id)}`,
+    link: (answer) => `/anime/${Number(answer.id)}`,
     statsKey: 'daily',
   },
   manga: {
@@ -36,11 +36,11 @@ const KINDS = {
     emoji: '📖',
     noun: 'manga',
     path: '/games/manga-daily',
-    other: { path: '#/games/daily', label: '📅 Try the Anime Daily' },
+    other: { path: '/games/daily', label: '📅 Try the Anime Daily' },
     storagePrefix: 'aninest_manga_daily_',
     state: () => Games.mangaDaily(),
     guess: (date, round, choice) => Games.mangaDailyGuess(date, round, choice),
-    link: (answer) => `#/manga/${encodeURIComponent(answer.id)}`,
+    link: (answer) => `/manga/${encodeURIComponent(answer.id)}`,
     statsKey: 'mangaDaily',
   },
 };
@@ -69,7 +69,7 @@ function shareText(kind, puzzleNumber, attemptResults, won) {
   return [
     `AniNest ${kind.title} #${puzzleNumber} — ${scoreLabel}`,
     emojiGrid(attemptResults),
-    `${window.location.origin}${window.location.pathname}#${kind.path}`,
+    `${window.location.origin}${kind.path}`,
   ].join('\n');
 }
 
@@ -138,7 +138,7 @@ function resultHTML(kind, challenge, result) {
         <button class="btn-pow btn-pow--pink" id="copy-result">📋 COPY RESULT</button>
         ${answer ? `<a href="${kind.link(answer)}" class="btn-pow btn-pow--outline">View ${kind.noun === 'manga' ? 'Manga' : 'Anime'}</a>` : ''}
         <a href="${kind.other.path}" class="btn-pow btn-pow--blue">${kind.other.label}</a>
-        <a href="#/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
+        <a href="/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
       </div>
     </div>`;
 }
@@ -313,7 +313,7 @@ async function renderDaily(root, kind) {
     if (n >= 1 && n <= 4) root.querySelectorAll('.guess-choice')[n - 1]?.click();
   }
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => document.removeEventListener('keydown', onKey), { once: true });
+  window.addEventListener('routechange', () => document.removeEventListener('keydown', onKey), { once: true });
 
   renderRound();
 }

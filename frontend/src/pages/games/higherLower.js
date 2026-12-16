@@ -91,7 +91,7 @@ export async function renderHigherLower(root, params = new URLSearchParams()) {
   } catch (err) {
     if (!root.isConnected) return;
     root.innerHTML = errorHTML(err.message || 'Couldn’t start the game — try again shortly!');
-    wireRetry(root, () => (err.status === 503 ? navigate('#/games/higher-lower') : renderHigherLower(root, params)));
+    wireRetry(root, () => (err.status === 503 ? navigate('/games/higher-lower') : renderHigherLower(root, params)));
     return;
   }
   if (!root.isConnected) return; // left the page while it was dealing
@@ -141,7 +141,7 @@ export async function renderHigherLower(root, params = new URLSearchParams()) {
     root.querySelector('#skip').addEventListener('click', skip);
     root.querySelectorAll('.mode-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
-        if (tab.dataset.mode !== modeKey) navigate(`#/games/higher-lower?mode=${tab.dataset.mode}`);
+        if (tab.dataset.mode !== modeKey) navigate(`/games/higher-lower?mode=${tab.dataset.mode}`);
       });
     });
   }
@@ -213,7 +213,7 @@ export async function renderHigherLower(root, params = new URLSearchParams()) {
     if (e.key === 'ArrowDown') { e.preventDefault(); guess('lower'); }
   }
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => document.removeEventListener('keydown', onKey), { once: true });
+  window.addEventListener('routechange', () => document.removeEventListener('keydown', onKey), { once: true });
 
   function renderGameOver(streak) {
     document.removeEventListener('keydown', onKey);
@@ -224,11 +224,11 @@ export async function renderHigherLower(root, params = new URLSearchParams()) {
       stats,
       slug: mode.slug,
       extra: `<p class="section-sub">${mode.emoji} ${escapeHtml(mode.label)} mode · ⭐ ${points} points</p>
-        <p class="section-sub">The run ended on <a href="#/anime/${Number(last.challenger.mal_id)}"><strong>${escapeHtml(last.challenger.title)}</strong></a> (${escapeHtml(mode.format(last.challenger.value))}) vs ${escapeHtml(mode.format(last.champion.value))}.</p>`,
+        <p class="section-sub">The run ended on <a href="/anime/${Number(last.challenger.mal_id)}"><strong>${escapeHtml(last.challenger.title)}</strong></a> (${escapeHtml(mode.format(last.challenger.value))}) vs ${escapeHtml(mode.format(last.champion.value))}.</p>`,
     });
     wireGameOver(root, {
       stats,
-      onReplay: () => (seed ? navigate(`#/games/higher-lower?mode=${modeKey}`) : renderHigherLower(root, params)),
+      onReplay: () => (seed ? navigate(`/games/higher-lower?mode=${modeKey}`) : renderHigherLower(root, params)),
       challenge: {
         text: `I got a ${streak} streak in AniNest's Higher or Lower (${mode.label}). Beat that!`,
         path: '/games/higher-lower',

@@ -38,7 +38,7 @@ export async function renderQuiz(root) {
     if (e.key === 'Backspace' && step > 0 && root.querySelector('#quiz-back')) root.querySelector('#quiz-back').click();
   }
   document.addEventListener('keydown', onKey);
-  window.addEventListener('hashchange', () => document.removeEventListener('keydown', onKey), { once: true });
+  window.addEventListener('routechange', () => document.removeEventListener('keydown', onKey), { once: true });
 
   function renderQuestion() {
     const { q, options } = questions[step];
@@ -111,7 +111,7 @@ export async function renderQuiz(root) {
           const img = imageOf(anime);
           const score = anime.score ? Number(anime.score).toFixed(1) : '—';
           return `
-            <a class="quiz-pick" href="#/anime/${anime.mal_id}">
+            <a class="quiz-pick" href="/anime/${anime.mal_id}">
               <span class="quiz-pick-rank">#${i + 1}</span>
               ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" />` : ''}
               <div class="quiz-pick-body">
@@ -129,14 +129,14 @@ export async function renderQuiz(root) {
       <div class="hero-actions" style="justify-content:center;margin-top:24px">
         <button class="btn-pow btn-pow--pink" id="retake-quiz">🔄 RETAKE (NEW QUESTIONS)</button>
         <button class="btn-pow btn-pow--blue" id="share-quiz">📣 SHARE MY TASTE</button>
-        <a href="#/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
+        <a href="/games" class="btn-pow btn-pow--outline">🎮 More Games</a>
       </div>
     `;
 
     root.querySelector('#retake-quiz').addEventListener('click', () => renderQuiz(root));
     root.querySelector('#share-quiz').addEventListener('click', () => {
       const text = `My AniNest Taste Quiz result: ${persona.emoji} ${persona.title} (${persona.topGenres.join(', ')}). Top pick: ${picks[0]?.anime.title || '?'}. What's yours?`;
-      shareOrCopy(text, `${window.location.origin}${window.location.pathname}#/games/quiz`);
+      shareOrCopy(text, `${window.location.origin}/games/quiz`);
     });
   }
 

@@ -39,7 +39,7 @@ export function renderTogether(root) {
         <p class="muted-note">Rooms last 24 hours and fit up to 8 people. Friends can join without an account.</p>
         ${user
           ? '<button id="room-create" class="btn-pow btn-pow--pink">OPEN A ROOM</button>'
-          : '<a href="#/login" class="btn-pow btn-pow--pink">LOG IN TO OPEN A ROOM</a>'}
+          : '<a href="/login" class="btn-pow btn-pow--pink">LOG IN TO OPEN A ROOM</a>'}
       </section>
       <section class="together-box">
         <h2>Join a room</h2>
@@ -55,7 +55,7 @@ export function renderTogether(root) {
     try {
       const { code, memberToken } = await apiPost('/api/rooms');
       store.set(seatKey(code), memberToken);
-      navigate(`#/together/${code}`);
+      navigate(`/together/${code}`);
     } catch {
       e.target.disabled = false;
       showToast('Couldn’t open a room — try again.');
@@ -64,7 +64,7 @@ export function renderTogether(root) {
   root.querySelector('#room-join').addEventListener('submit', (e) => {
     e.preventDefault();
     const code = root.querySelector('#room-code').value.trim().toUpperCase();
-    if (/^[A-Z2-9]{6}$/.test(code)) navigate(`#/together/${code}`);
+    if (/^[A-Z2-9]{6}$/.test(code)) navigate(`/together/${code}`);
     else showToast('Room codes are 6 letters and numbers.');
   });
 }
@@ -89,7 +89,7 @@ function joinHTML() {
           ${GENRES.map((g) => `<button type="button" class="chip" data-genre="${escapeHtml(g)}" aria-pressed="false">${escapeHtml(g)}</button>`).join('')}
         </div>
         <button type="submit" class="btn-pow btn-pow--pink">JOIN</button>
-        <p class="muted-note">Or <a href="#/login">log in</a> so your list does the talking.</p>
+        <p class="muted-note">Or <a href="/login">log in</a> so your list does the talking.</p>
       </form>
     </section>`;
 }
@@ -99,7 +99,7 @@ function deckCardHTML(c) {
     <div class="swipe-card">
       <img src="${escapeHtml(imageOf(c))}" alt="" loading="lazy" />
       <div class="swipe-body">
-        <a class="wo-title" href="#/anime/${Number(c.mal_id)}">${escapeHtml(c.title)}</a>
+        <a class="wo-title" href="/anime/${Number(c.mal_id)}">${escapeHtml(c.title)}</a>
         <div class="wo-meta">${escapeHtml([c.type, c.episodes && c.type !== 'Movie' ? `${c.episodes} eps` : null, c.year, c.score ? `★ ${c.score}` : null].filter(Boolean).join(' · '))}</div>
         <div class="vibe-reasons">${(c.genres || []).map((g) => `<span>${escapeHtml(g)}</span>`).join('')}</div>
         ${c.everyoneLikes?.length ? `<p class="muted-note">Everyone here likes ${escapeHtml(c.everyoneLikes.join(', '))}.</p>` : ''}
@@ -121,7 +121,7 @@ function pickHTML(p) {
 
 // myVotes is null until this browser has a seat in the room.
 function roomHTML(room, code, myVotes) {
-  const link = `${window.location.origin}${window.location.pathname}#/together/${code}`;
+  const link = `${window.location.origin}/together/${code}`;
   const next = myVotes && room.candidates.find((c) => !myVotes[c.mal_id]);
   return `
     <div class="section-head">

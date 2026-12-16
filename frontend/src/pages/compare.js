@@ -3,7 +3,7 @@ import { escapeHtml, loadingHTML } from '../lib/ui.js';
 
 // Kept as plain module state (not the router's params) - two search-and-pick
 // slots that persist across re-renders of this same page instance, reset
-// only by a fresh navigation to #/compare.
+// only by a fresh navigation to /compare.
 let picks = [null, null];
 
 function resultsListHTML(slot, results) {

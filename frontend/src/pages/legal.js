@@ -83,5 +83,5 @@ export function renderPrivacy(root) {
 
 export function renderTerms(root) {
   document.title = 'Terms of Use — AniNest';
-  root.innerHTML = legalPage('📜 Terms of Use', 'The ground rules for using AniNest. The <a href="#/privacy">privacy policy</a> covers your data.', TERMS);
+  root.innerHTML = legalPage('📜 Terms of Use', 'The ground rules for using AniNest. The <a href="/privacy">privacy policy</a> covers your data.', TERMS);
 }

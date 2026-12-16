@@ -6,13 +6,13 @@ import { html, raw } from '../lib/html.js';
 import { shareButtonHTML, wireShare } from '../lib/share.js';
 
 // Custom lists (backend/src/routes/lists.js): named, ordered, shareable lists
-// like "Comfort shows". #/lists is your own, #/list/:id is one list; the
+// like "Comfort shows". /lists is your own, /list/:id is one list; the
 // detail page's "Add to list" and the profile's lists section live here too.
 
 export function listCardHTML(l) {
   const covers = l.covers.slice(0, 4);
   return html`
-    <a class="list-card" href="#/list/${Number(l.id)}">
+    <a class="list-card" href="/list/${Number(l.id)}">
       <div class="list-card-covers">${covers.length
     ? covers.map((c) => html`<img src="${c}" alt="" loading="lazy" />`)
     : html`<span aria-hidden="true">📋</span>`}</div>
@@ -25,7 +25,7 @@ const listGridHTML = (lists) => `<div class="list-grid">${lists.map(listCardHTML
 
 export async function renderMyLists(root) {
   document.title = 'My Lists — AniNest';
-  if (!Auth.get().user) { navigate('#/login'); return; }
+  if (!Auth.get().user) { navigate('/login'); return; }
   root.innerHTML = loadingHTML('FETCHING YOUR LISTS');
   let lists;
   let following = [];
@@ -55,7 +55,7 @@ export async function renderMyLists(root) {
     e.preventDefault();
     try {
       const { data } = await apiPost('/api/lists', { name: e.target.name.value });
-      navigate(`#/list/${data.id}`);
+      navigate(`/list/${data.id}`);
     } catch (err) {
       showToast(err.message || 'Couldn’t create the list.');
     }
@@ -71,7 +71,7 @@ function itemHTML(item, i, list) {
     : html`<span class="list-rank">${i + 1}</span>`}
       ${item.image ? html`<img src="${item.image}" alt="" loading="lazy" />` : html`<div class="duel-cover"></div>`}
       <div class="duel-body">
-        <a class="duel-song" href="#/anime/${id}">${item.title}</a>
+        <a class="duel-song" href="/anime/${id}">${item.title}</a>
         ${list.mine
     ? html`<input class="list-input list-note" data-note="${id}" maxlength="200" placeholder="Add a note" value="${item.note || ''}" aria-label="Note for ${item.title}" />`
     : (item.note ? html`<p class="list-note-text">${item.note}</p>` : '')}
@@ -89,7 +89,7 @@ function listPageHTML(list) {
   return html`
     <div class="section-head">
       <h1 class="section-title">📋 ${list.name}</h1>
-      <span class="section-sub">A list by <a href="#/u/${encodeURIComponent(list.owner)}">${list.owner}</a> · ${list.items.length} anime · ${list.followers} follower${list.followers === 1 ? '' : 's'}</span>
+      <span class="section-sub">A list by <a href="/u/${encodeURIComponent(list.owner)}">${list.owner}</a> · ${list.items.length} anime · ${list.followers} follower${list.followers === 1 ? '' : 's'}</span>
     </div>
     ${list.description ? html`<p class="speech-bubble">${list.description}</p>` : ''}
     <div class="hero-actions" style="margin-bottom:14px">
@@ -162,7 +162,7 @@ function wireList(root, state) {
     if (!window.confirm(`Delete “${list.name}”? This can’t be undone.`)) return;
     try {
       await apiDelete(`/api/lists/${list.id}`);
-      navigate('#/lists');
+      navigate('/lists');
     } catch (err) {
       showToast(err.message || 'Couldn’t delete the list.');
     }

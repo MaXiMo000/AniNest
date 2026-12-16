@@ -62,7 +62,7 @@ export async function calendarFeed(token, { frontendOrigin }) {
         minutes: a.duration,
         summary: `${a.title} · Episode ${a.episode}`,
         description: `Episode ${a.episode} of ${a.title} airs now (Japanese broadcast; streaming sites may be later).`,
-        url: `${frontendOrigin}/#/anime/${a.mal_id}`,
+        url: `${frontendOrigin}/anime/${a.mal_id}`,
       })),
     });
   });

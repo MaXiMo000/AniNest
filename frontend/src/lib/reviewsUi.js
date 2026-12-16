@@ -18,7 +18,7 @@ function reviewCardHTML(r, isMine) {
     <div class="review-card ${isMine ? 'review-mine' : ''}">
       <div class="review-head">
         <span class="badge-score small">${r.rating}</span>
-        <a href="#/u/${encodeURIComponent(r.username)}"><strong>${r.username}</strong></a>
+        <a href="/u/${encodeURIComponent(r.username)}"><strong>${r.username}</strong></a>
         <span class="review-date">${date}${isMine ? ' · you' : ''}</span>
         ${!isMine && Auth.get().user ? html`<button type="button" class="chip review-report" data-review-id="${Number(r.id)}" aria-label="Report this review" title="Report this review">🚩</button>` : ''}
       </div>
@@ -54,8 +54,8 @@ function reviewLoginPromptHTML() {
       <h3>💬 Got thoughts on this one?</h3>
       <p style="color:var(--muted);font-weight:600;margin:0 0 12px">Log in to leave a rating and review.</p>
       <div class="hero-actions">
-        <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
-        <a href="#/register" class="btn-pow btn-pow--outline">SIGN UP</a>
+        <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
+        <a href="/register" class="btn-pow btn-pow--outline">SIGN UP</a>
       </div>
     </div>`;
 }
@@ -99,7 +99,7 @@ export function createReviewsUi(api) {
       } catch (err) {
         if (err.status === 401) {
           showToast('Log in to save your review!');
-          navigate('#/login');
+          navigate('/login');
           return;
         }
         showToast(err.message || 'Something went wrong — try again.');

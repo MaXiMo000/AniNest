@@ -30,7 +30,7 @@ export async function renderNotifications(root) {
         <span class="big-emoji">🔒</span>
         Log in to see alerts for new episodes and chapters.
         <div class="hero-actions" style="justify-content:center;margin-top:16px">
-          <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
+          <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
         </div>
       </div>`;
     return;

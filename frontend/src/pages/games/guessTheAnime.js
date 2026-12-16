@@ -74,9 +74,9 @@ function setupHTML() {
     </div>
     <p class="section-sub setup-note">Blitz: multiple choice against the clock. Wrong answers cost ${BLITZ_WRONG_PENALTY_S} seconds. Best: ${getLocalStats('gta-blitz').best}</p>
     <div class="games-leaderboard-links">
-      <a href="#/games/leaderboard/guess-the-anime">🏆 Normal</a>
-      <a href="#/games/leaderboard/gta-hard">🏆 Hard</a>
-      <a href="#/games/leaderboard/gta-blitz">🏆 Blitz</a>
+      <a href="/games/leaderboard/guess-the-anime">🏆 Normal</a>
+      <a href="/games/leaderboard/gta-hard">🏆 Hard</a>
+      <a href="/games/leaderboard/gta-blitz">🏆 Blitz</a>
     </div>`;
 }
 
@@ -343,7 +343,7 @@ async function play(root, { mode, difficulty, input, seed = null }) {
     over = true;
     clearInterval(timer);
     document.removeEventListener('keydown', onKey);
-    window.removeEventListener('hashchange', stop);
+    window.removeEventListener('routechange', stop);
     const stats = recordLocalResult(localSlug, streak, legacyKeyFor(difficulty));
     const recapHTML = recap.length ? `
       <details class="recap"><summary>Round recap (${recap.filter((r) => r.correct).length}/${recap.length})</summary>
@@ -361,7 +361,7 @@ async function play(root, { mode, difficulty, input, seed = null }) {
     });
     wireGameOver(root, {
       stats,
-      onReplay: () => (seed ? navigate('#/games/guess-the-anime') : renderGuessTheAnime(root)),
+      onReplay: () => (seed ? navigate('/games/guess-the-anime') : renderGuessTheAnime(root)),
       challenge: {
         text: `I got ${streak} right in AniNest's Guess the Anime (${blitz ? 'Blitz' : DIFFICULTIES[difficulty].label}). Can you beat me?`,
         path: '/games/guess-the-anime',
@@ -372,7 +372,7 @@ async function play(root, { mode, difficulty, input, seed = null }) {
 
   // Leaving the page mid-run stops the clock and listeners.
   function stop() { over = true; clearInterval(timer); document.removeEventListener('keydown', onKey); }
-  window.addEventListener('hashchange', stop, { once: true });
+  window.addEventListener('routechange', stop, { once: true });
   document.addEventListener('keydown', onKey);
   if (blitz) timer = setInterval(tick, 1000);
   renderRound();

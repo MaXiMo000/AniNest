@@ -28,11 +28,11 @@ function itemHTML(item) {
   const [emoji, text] = feedItemText(item);
   return html`
     <div class="notif-row feed-row">
-      <a href="#/anime/${Number(item.mal_id)}" class="feed-poster" aria-hidden="true" tabindex="-1">
+      <a href="/anime/${Number(item.mal_id)}" class="feed-poster" aria-hidden="true" tabindex="-1">
         ${item.image ? html`<img src="${item.image}" alt="" loading="lazy" />` : html`<span class="notif-emoji">${emoji}</span>`}
       </a>
       <span class="notif-text">
-        <span class="feed-line">${item.image ? `${emoji} ` : ''}<a href="#/u/${encodeURIComponent(item.username)}"><strong>${item.username}</strong></a> <a href="#/anime/${Number(item.mal_id)}">${text}</a></span>
+        <span class="feed-line">${item.image ? `${emoji} ` : ''}<a href="/u/${encodeURIComponent(item.username)}"><strong>${item.username}</strong></a> <a href="/anime/${Number(item.mal_id)}">${text}</a></span>
         ${item.body ? html`<span class="feed-quote">“${item.body}”</span>` : ''}
       </span>
       <span class="notif-time">${timeAgo(item.at)}</span>
@@ -47,7 +47,7 @@ export async function renderFeed(root) {
         <span class="big-emoji">👥</span>
         Log in to follow people and see what they’re watching.
         <div class="hero-actions" style="justify-content:center;margin-top:16px">
-          <a href="#/login" class="btn-pow btn-pow--pink">LOG IN</a>
+          <a href="/login" class="btn-pow btn-pow--pink">LOG IN</a>
         </div>
       </div>`;
     return;
@@ -73,13 +73,13 @@ export async function renderFeed(root) {
     ${following.length ? html`
       <div class="feed-following">
         <span class="section-sub">Following ${following.length}:</span>
-        ${following.map((f) => html`<a class="chip" href="#/u/${encodeURIComponent(f.username)}">${f.private ? '🔒 ' : ''}${f.username}</a>`)}
+        ${following.map((f) => html`<a class="chip" href="/u/${encodeURIComponent(f.username)}">${f.private ? '🔒 ' : ''}${f.username}</a>`)}
       </div>` : ''}
     ${items.length
       ? html`<div class="notif-list">${items.map(itemHTML)}</div>`
       : raw(emptyHTML(following.length
         ? 'Nothing new from the people you follow in the last 30 days.'
         : 'You’re not following anyone yet. Open someone’s profile (try the XP leaderboard) and press Follow.', '👥'))}
-    ${following.length ? '' : html`<div class="hero-actions" style="justify-content:center"><a href="#/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>`}
+    ${following.length ? '' : html`<div class="hero-actions" style="justify-content:center"><a href="/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>`}
   `;
 }

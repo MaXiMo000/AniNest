@@ -43,7 +43,7 @@ function parseState(params) {
 const labelOf = (opts, v) => opts.find(([k]) => String(k) === String(v))?.[1] || v;
 
 function panelHTML(state, tagsList) {
-  const href = (patch) => `#/manga?${buildQueryString({ ...state, page: 1, ...patch })}`;
+  const href = (patch) => `/manga?${buildQueryString({ ...state, page: 1, ...patch })}`;
   const active = [
     state.q && { label: `🔍 “${state.q}”`, href: href({ q: '' }) },
     state.sort !== 'popular' && { label: labelOf(SORTS, state.sort), href: href({ sort: 'popular' }) },
@@ -64,7 +64,7 @@ function panelHTML(state, tagsList) {
     <div class="genre-filter-list" id="tag-filter-list" aria-label="Tags (pick several to narrow down)">
       ${tagsList.map((t) => `<button class="chip ${state.tags.includes(t.id) ? 'active' : ''}" data-tag="${escapeHtml(t.id)}" aria-pressed="${state.tags.includes(t.id)}">${escapeHtml(t.name)}</button>`).join('')}
     </div>`;
-  return filterPanelHTML(controls, active, '#/manga', tags);
+  return filterPanelHTML(controls, active, '/manga', tags);
 }
 
 function paginationHTML(state, hasNext) {
@@ -106,7 +106,7 @@ export async function renderMangaBrowse(root, params) {
     wireFilterPanel(root);
     setResultCount(root, total ? `${total.toLocaleString()} found · page ${state.page} of ${Math.max(1, Math.ceil(Math.min(total, 10000) / 20))}` : 'Nothing found');
 
-    const goto = (patch) => navigate('#/manga?' + buildQueryString({ ...state, page: 1, ...patch }));
+    const goto = (patch) => navigate('/manga?' + buildQueryString({ ...state, page: 1, ...patch }));
     for (const key of ['sort', 'origin', 'demographic', 'status', 'year']) {
       root.querySelector(`#f-${key}`)?.addEventListener('change', (e) => goto({ [key]: e.target.value }));
     }
@@ -117,10 +117,10 @@ export async function renderMangaBrowse(root, params) {
       });
     });
     root.querySelector('#prev-page')?.addEventListener('click', () => {
-      if (state.page > 1) navigate('#/manga?' + buildQueryString({ ...state, page: state.page - 1 }));
+      if (state.page > 1) navigate('/manga?' + buildQueryString({ ...state, page: state.page - 1 }));
     });
     root.querySelector('#next-page')?.addEventListener('click', () => {
-      if (hasNext) navigate('#/manga?' + buildQueryString({ ...state, page: state.page + 1 }));
+      if (hasNext) navigate('/manga?' + buildQueryString({ ...state, page: state.page + 1 }));
     });
   } catch (err) {
     console.error(err);

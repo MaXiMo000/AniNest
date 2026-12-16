@@ -42,7 +42,7 @@ export function digestText({ username, token, aired, news, friends }) {
     sections.push({
       title: 'New episodes of shows you’re watching',
       emoji: '📺',
-      items: aired.map((a) => ({ text: a.title, sub: episodesLine(a.episodes), url: `${site}/#/anime/${a.mal_id}` })),
+      items: aired.map((a) => ({ text: a.title, sub: episodesLine(a.episodes), url: `${site}/anime/${a.mal_id}` })),
     });
   }
   if (news.length) {
@@ -51,7 +51,7 @@ export function digestText({ username, token, aired, news, friends }) {
       emoji: '🔔',
       items: news.map((n) => {
         const { message, link } = describe(n);
-        return { text: n.title, sub: message, url: `${site}/${link}` };
+        return { text: n.title, sub: message, url: `${site}${link}` };
       }),
     });
   }
@@ -59,8 +59,8 @@ export function digestText({ username, token, aired, news, friends }) {
     sections.push({
       title: 'From people you follow',
       emoji: '👥',
-      items: friends.map((i) => ({ text: i.title || 'A show', sub: friendLine(i), url: i.mal_id ? `${site}/#/anime/${i.mal_id}` : undefined })),
-      more: { label: 'See all their activity', url: `${site}/#/feed` },
+      items: friends.map((i) => ({ text: i.title || 'A show', sub: friendLine(i), url: i.mal_id ? `${site}/anime/${i.mal_id}` : undefined })),
+      more: { label: 'See all their activity', url: `${site}/feed` },
     });
   }
   const count = aired.length + news.length;
@@ -78,8 +78,9 @@ export function digestText({ username, token, aired, news, friends }) {
       sections,
       footer: ['You got this because you turned on the weekly email. It comes on Sundays.', 'AniNest, your anime and manga home base.'],
       footerLinks: [
-        { label: 'Open AniNest', url: `${site}/#/` },
-        { label: 'Change what you get', url: `${site}/#/account` },
+        { label: 'Open AniNest', url: `${site}/` },
+        { label: 'Change what you get', url: `${site}/account` },
+        // The token stays after the #, which browsers never send to a server.
         { label: 'Unsubscribe', url: `${site}/#/unsubscribe?token=${token}` },
       ],
     }),

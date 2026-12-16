@@ -352,7 +352,7 @@ test('profile share links carry their own preview tags and redirect to the page'
   assert.equal(res.status, 200);
   assert.match(res.headers.get('content-type'), /text\/html/);
   assert.match(res.json, new RegExp(`<meta property="og:title" content="${user.username} on AniNest">`));
-  assert.match(res.json, new RegExp(`http-equiv="refresh" content="0; url=http://localhost:5173/#/u/${user.username}"`));
+  assert.match(res.json, new RegExp(`http-equiv="refresh" content="0; url=http://localhost:5173/u/${user.username}"`));
   assert.equal((await makeAgent().get('/api/share/u/bad<name>')).status, 404);
 });
 
@@ -517,7 +517,7 @@ test('web push: off without keys, then subscriptions get pushes and dead ones ar
     await notifyNewEpisodes(777001, 2);
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(sent.length, 1);
-    assert.deepEqual(sent[0].payload, { title: 'Push Test Show', body: '2 new free episodes available', url: '#/anime/777001' });
+    assert.deepEqual(sent[0].payload, { title: 'Push Test Show', body: '2 new free episodes available', url: '/anime/777001' });
 
     fail = 410;
     await notifyNewEpisodes(777001, 1);

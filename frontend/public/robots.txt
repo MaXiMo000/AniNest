@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# The API is for the app itself; only its link-preview pages are for crawlers.
+Disallow: /api/
+Allow: /api/share/
+
+Sitemap: https://aninest-frontend.onrender.com/sitemap.xml

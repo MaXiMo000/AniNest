@@ -11,7 +11,7 @@ test('game hub lists every game, links work, and a played daily shows its result
   await page.reload();
   await expect(page.getByText('✅ Solved in 2/4')).toBeVisible();
   await page.getByRole('link', { name: /Timeline/ }).first().click();
-  await expect(page).toHaveURL(/#\/games\/timeline/);
+  await expect(page).toHaveURL(/\/games\/timeline$/);
 });
 
 test('leaderboard: pick a board, switch to this week', async ({ page }) => {
@@ -23,7 +23,7 @@ test('leaderboard: pick a board, switch to this week', async ({ page }) => {
   await page.getByRole('tab', { name: /This week/ }).click();
   await expect(page).toHaveURL(/period=week/);
   await expect(page.getByText('Best scores from the last 7 days.')).toBeVisible();
-  await expect(page.getByRole('link', { name: /PLAY/ })).toHaveAttribute('href', '#/games/emoji-plot');
+  await expect(page.getByRole('link', { name: /PLAY/ })).toHaveAttribute('href', '/games/emoji-plot');
 });
 
 test('my game stats shows local history with a sparkline', async ({ page }) => {

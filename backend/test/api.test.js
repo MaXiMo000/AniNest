@@ -2265,7 +2265,7 @@ test('classics reader: chapters, copyright guard, progress that has to be read i
 
     // Share preview for a chapter and a quote.
     const preview = await fetch(`${baseUrl}/api/share/classic/92101?part=2&quote=%3Cb%3EHello%3C%2Fb%3E`).then((r) => r.text());
-    assert.ok(preview.includes('#/read/92101?part=2'));
+    assert.ok(preview.includes('http://localhost:5173/read/92101?part=2'));
     assert.ok(preview.includes('“&lt;b&gt;Hello&lt;/b&gt;”'), 'the quote is shown, escaped');
     assert.equal((await anon.get('/api/share/manga/not-an-id')).status, 404);
   } finally {
@@ -2564,7 +2564,7 @@ test('new free episodes notify followers only, and aggregate into one unread not
     const list = await who.agent.get('/api/notifications');
     assert.equal(list.json.unread, 1);
     assert.equal(list.json.notifications[0].message, '1 new free episode available');
-    assert.equal(list.json.notifications[0].link, `#/anime/${malId}`);
+    assert.equal(list.json.notifications[0].link, `/anime/${malId}`);
     assert.equal(list.json.notifications[0].title, 'Notify Me');
   }
   for (const who of [done, dropped, stranger]) {
@@ -2636,7 +2636,7 @@ test('notifications API: auth required, own rows only, mark one or all read, val
   const mine = await a.agent.get('/api/notifications');
   assert.equal(mine.json.unread, 2);
   assert.equal(mine.json.notifications[0].message, 'New chapter available');
-  assert.ok(mine.json.notifications[0].link.startsWith('#/manga/'));
+  assert.ok(mine.json.notifications[0].link.startsWith('/manga/'));
 
   // b cannot mark a's notification read.
   await b.agent.post('/api/notifications/read', { csrf: true, body: { id: mine.json.notifications[0].id } });
@@ -2683,7 +2683,7 @@ test('manga update poll: baseline first, notify on a new chapter, skip finished 
   const list = await reader.agent.get('/api/notifications');
   assert.equal(list.json.unread, 1);
   assert.equal(list.json.notifications[0].message, 'New chapter available');
-  assert.equal(list.json.notifications[0].link, `#/manga/${m1}`);
+  assert.equal(list.json.notifications[0].link, `/manga/${m1}`);
   assert.equal((await finished.agent.get('/api/notifications')).json.unread, 0, 'a completed manga stays quiet');
 
   chapters = new Map([[m1, 'chap-3'], [m2, 'chap-1']]);
@@ -3133,7 +3133,7 @@ test('calendar feed: link needs auth, token is the credential, rotation revokes,
     const body = await res.text();
     assert.match(body, /SUMMARY:Show 92201 · Episode 3/);
     assert.match(body, /UID:92201-3@aninest/);
-    assert.match(body, /URL:http:\/\/localhost:5173\/#\/anime\/92201/);
+    assert.match(body, /URL:http:\/\/localhost:5173\/anime\/92201/);
     assert.deepEqual(asked.at(-1).malIds, [92201], 'only the Watching list is asked about');
     assert.equal(asked.at(-1).to - asked.at(-1).from, 21 * 86400, 'last week plus the next two weeks');
 
@@ -3797,7 +3797,7 @@ test('prediction league reminders: a day before the lock, and when results are f
     await p.runPredictionReminders();
     const [lockNote] = await unread(partial);
     assert.match(lockNote.message, /lock in less than a day/);
-    assert.equal(lockNote.link, '#/predictions?season=WINTER&year=2027');
+    assert.equal(lockNote.link, '/predictions?season=WINTER&year=2027');
     assert.equal((await unread(partial)).length, 1, 'once');
     assert.equal((await unread(complete)).length, 0, 'every show already guessed');
     assert.equal((await unread(muted)).length, 0, 'turned off');

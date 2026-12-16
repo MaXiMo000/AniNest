@@ -304,5 +304,5 @@ export function wirePowSelects() {
       open(trigger.closest('.pow-select'));
     }
   });
-  window.addEventListener('hashchange', () => close());
+  window.addEventListener('routechange', () => close());
 }

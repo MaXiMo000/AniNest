@@ -302,7 +302,7 @@ function wireSecurity(root) {
       await apiPost('/api/auth/delete-account', { password });
       Auth.forget();
       showToast('Your account is deleted. Sayonara!');
-      navigate('#/');
+      navigate('/');
     } catch (err) {
       showToast(err.message || 'Couldn’t delete your account.');
     }
@@ -339,7 +339,7 @@ function importSectionHTML() {
 export function renderAccount(root) {
   document.title = 'My Account — AniNest';
   const { user } = Auth.get();
-  if (!user) { navigate('#/login'); return; }
+  if (!user) { navigate('/login'); return; }
 
   const joined = user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) : null;
 
@@ -351,13 +351,13 @@ export function renderAccount(root) {
       <div id="verify-banner"></div>
       ${joined ? `<p class="section-sub">Member since ${escapeHtml(joined)}</p>` : ''}
       <div class="hero-actions account-actions account-actions--loose">
-        <a href="#/favorites" class="btn-pow btn-pow--blue" id="fav-count-link">💖 My Favorites (${Favorites.count()})</a>
-        <a href="#/u/${encodeURIComponent(user.username)}" class="btn-pow btn-pow--outline">👤 View Public Profile</a>
+        <a href="/favorites" class="btn-pow btn-pow--blue" id="fav-count-link">💖 My Favorites (${Favorites.count()})</a>
+        <a href="/u/${encodeURIComponent(user.username)}" class="btn-pow btn-pow--outline">👤 View Public Profile</a>
         <button id="logout-btn" class="btn-pow btn-pow--outline">🚪 Log Out</button>
       </div>
       <div id="xp-card"></div>
       <div id="badges-row"></div>
-      <div class="hero-actions account-actions"><a href="#/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>
+      <div class="hero-actions account-actions"><a href="/leaderboard/xp" class="chip">🏆 XP Leaderboard</a></div>
     </div>
 
     ${calendarSectionHTML()}
@@ -387,7 +387,7 @@ export function renderAccount(root) {
   root.querySelector('#logout-btn').addEventListener('click', async () => {
     await Auth.logout();
     showToast('Logged out. See you next episode!');
-    navigate('#/');
+    navigate('/');
   });
 
   const malInput = root.querySelector('#mal-import-file');

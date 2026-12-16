@@ -52,6 +52,6 @@ export async function renderSchedule(root, params) {
 
 function wireTabs(root) {
   root.querySelectorAll('[data-day]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate(`#/schedule?day=${btn.dataset.day}`));
+    btn.addEventListener('click', () => navigate(`/schedule?day=${btn.dataset.day}`));
   });
 }

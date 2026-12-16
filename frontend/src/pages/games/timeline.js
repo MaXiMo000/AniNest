@@ -137,11 +137,11 @@ export async function renderTimeline(root, params = new URLSearchParams()) {
     root.innerHTML = gameOverHTML({ emoji: '📆', score: streak, scoreLabel: 'Timelines sorted', stats, slug: SLUG });
     wireGameOver(root, {
       stats,
-      onReplay: () => (seed ? navigate('#/games/timeline') : renderTimeline(root)),
+      onReplay: () => (seed ? navigate('/games/timeline') : renderTimeline(root)),
       challenge: { text: `I sorted ${streak} timelines in AniNest's Timeline game. Your turn!`, path: '/games/timeline', params: {} },
     });
   }
 
-  window.addEventListener('hashchange', () => { over = true; }, { once: true });
+  window.addEventListener('routechange', () => { over = true; }, { once: true });
   render();
 }

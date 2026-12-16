@@ -199,7 +199,7 @@ async function exportAsImage(favorites, placement) {
 export function renderTierList(root) {
   document.title = 'Tier List Maker — AniNest';
   const { user } = Auth.get();
-  if (!user) { navigate('#/login'); return; }
+  if (!user) { navigate('/login'); return; }
 
   const favorites = Object.values(Favorites.all());
   if (!favorites.length) {

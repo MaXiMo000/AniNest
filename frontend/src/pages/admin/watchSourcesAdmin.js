@@ -43,7 +43,7 @@ function bulkImportSectionHTML(channelsList) {
 function bulkImportReportHTML(t, { finished, error }) {
   const addedList = t.added.size
     ? `<details open><summary>✅ ${t.addedEpisodes} episodes added across ${t.added.size} anime</summary><ul class="bulk-report-list">
-        ${[...t.added.values()].map((a) => `<li><a href="#/anime/${a.malId}" target="_blank" rel="noopener">${escapeHtml(a.animeTitle)}</a> — ${a.episodes} ${a.episodes === 1 ? 'upload' : 'uploads'}</li>`).join('')}
+        ${[...t.added.values()].map((a) => `<li><a href="/anime/${a.malId}" target="_blank" rel="noopener">${escapeHtml(a.animeTitle)}</a> — ${a.episodes} ${a.episodes === 1 ? 'upload' : 'uploads'}</li>`).join('')}
       </ul></details>` : '';
   const samples = t.samples.length
     ? `<details><summary>Examples of what was skipped as not-an-episode</summary><ul class="bulk-report-list">
@@ -343,7 +343,7 @@ function pendingRowHTML(row) {
         <div class="tv-screen"><iframe src="${embedUrlFor(row.youtube_video_id)}" title="preview" allowfullscreen loading="lazy"></iframe></div>
       </div>
       <div class="admin-pending-meta">
-        <a href="#/anime/${Number(row.mal_id)}" target="_blank" rel="noopener">MAL #${Number(row.mal_id)} ↗</a>
+        <a href="/anime/${Number(row.mal_id)}" target="_blank" rel="noopener">MAL #${Number(row.mal_id)} ↗</a>
         <span>${row.channel_name || 'Unknown channel'}${row.label ? ` — ${row.label}` : ''}</span>
         <span style="color:var(--muted)">Submitted by ${row.submitted_by_username || 'someone'}</span>
         <a href="${watchUrlFor(row.youtube_video_id)}" target="_blank" rel="noopener">Open on YouTube ↗</a>

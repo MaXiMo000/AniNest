@@ -134,7 +134,7 @@ export const isChronological = (years) => years.every((y, i) => i === 0 || years
 //   { view: what the browser sees, answer, reveal, recap: { label, href }, cover? }
 // or null to try another. ctx = { pool, rng, used, streak, mode }. ----
 
-const recapFor = (a, label = a.title) => ({ label, href: `#/anime/${a.id}` });
+const recapFor = (a, label = a.title) => ({ label, href: `/anime/${a.id}` });
 
 function choiceRound(pool, ctx, value, extra = {}) {
   const anime = drawUnused(pool, ctx.used, ctx.rng);
@@ -212,7 +212,7 @@ export const ROUND_GAMES = {
         view: { emoji: p.emoji, choices: valueChoices(p.title, EMOJI_PUZZLES.map((x) => x.title), ctx.rng) },
         answer: p.title,
         reveal: { text: p.title },
-        recap: { label: `${p.emoji} ${p.title}`, href: `#/browse?q=${encodeURIComponent(p.title)}` },
+        recap: { label: `${p.emoji} ${p.title}`, href: `/browse?q=${encodeURIComponent(p.title)}` },
       };
     },
   },

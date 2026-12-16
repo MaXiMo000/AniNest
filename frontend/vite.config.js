@@ -2,7 +2,9 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  base: './',
+  // Absolute: pages live at real paths (/anime/123), where a relative asset
+  // URL would resolve under the page's own path.
+  base: '/',
   server: {
     port: 5173,
     strictPort: false
@@ -28,7 +30,8 @@ export default defineConfig({
         theme_color: '#120c22',
         background_color: '#120c22',
         display: 'standalone',
-        start_url: '.',
+        start_url: '/',
+        scope: '/',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
@@ -41,6 +44,10 @@ export default defineConfig({
       // that looks live would be misleading.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg}'],
+        // Every page is answered with the app shell, but never the API: its
+        // link-preview pages, calendar feed and data downloads are real pages
+        // and files of their own.
+        navigateFallbackDenylist: [/^\/api\//],
         // The plain registerSW.js script (see injectRegister above) never
         // tells a waiting worker to take over, so without these a new deploy
         // only reached returning visitors after they closed every AniNest tab.

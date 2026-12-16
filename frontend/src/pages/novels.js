@@ -9,9 +9,9 @@ import { filterPanelHTML, selectHTML, setResultCount, wireFilterPanel } from '..
 import { readingList } from '../lib/classicsProgress.js';
 import { animeToPageHTML } from '../lib/classicLinks.js';
 
-// Light novels (backend/src/routes/novels.js): browse (#/novels), one novel
-// (#/novel/:id), your reading list (#/novel-list) and free legal reading
-// (#/novels/free). Reading always links out to official or public-domain
+// Light novels (backend/src/routes/novels.js): browse (/novels), one novel
+// (/novel/:id), your reading list (/novel-list) and free legal reading
+// (/novels/free). Reading always links out to official or public-domain
 // sources; no fan-translation sites, same line as the manga section.
 
 const NovelReviews = {
@@ -27,7 +27,7 @@ const tabsHTML = novelTabsHTML;
 function novelCardHTML(n, extra = '') {
   const meta = [n.status, n.year, n.volumes ? `${n.volumes} vol` : null].filter(Boolean).join(' · ');
   return `
-    <a class="manga-card" href="#/novel/${Number(n.id ?? n.novel_id)}">
+    <a class="manga-card" href="/novel/${Number(n.id ?? n.novel_id)}">
       <div class="poster-wrap">
         ${n.image ? `<img src="${escapeHtml(n.image)}" alt="${escapeHtml(n.title)}" loading="lazy" />` : ''}
         <span class="card-type">Light Novel</span>
@@ -56,7 +56,7 @@ export async function renderNovelBrowse(root, params) {
   const href = (patch) => {
     const next = { ...state, page: 1, ...patch };
     const p = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === 'sort' && v === 'popular') && !(k === 'page' && v === 1)));
-    return `#/novels${p.toString() ? `?${p}` : ''}`;
+    return `/novels${p.toString() ? `?${p}` : ''}`;
   };
   root.innerHTML = `
     <div class="section-head">
@@ -90,7 +90,7 @@ export async function renderNovelBrowse(root, params) {
     root.querySelector('#novel-toolbar').outerHTML = filterPanelHTML(`
       ${state.q ? '' : selectHTML('n-sort', 'Sort', SORTS, state.sort)}
       ${selectHTML('n-genre', 'Genre', [['', 'Any Genre'], ...genres.data.map((g) => [g, g])], state.genre)}
-      ${selectHTML('n-status', 'Status', STATUSES, state.status)}`, active, '#/novels');
+      ${selectHTML('n-status', 'Status', STATUSES, state.status)}`, active, '/novels');
     wireFilterPanel(root);
     setResultCount(root, `Page ${state.page}${res.data.length ? ` · ${res.data.length} shown` : ''}`);
     root.querySelector('#n-sort')?.addEventListener('change', (e) => navigate(href({ sort: e.target.value })));
@@ -144,7 +144,7 @@ function readBoxHTML(n) {
 }
 
 function trackerHTML(n, mine) {
-  if (!Auth.get().user) return '<p class="section-sub" style="margin-top:12px"><a href="#/login">Log in</a> to track this novel.</p>';
+  if (!Auth.get().user) return '<p class="section-sub" style="margin-top:12px"><a href="/login">Log in</a> to track this novel.</p>';
   const total = mine?.volumes ?? n.volumes;
   return `
     <div class="watch-status-row">
@@ -182,7 +182,7 @@ export async function renderNovelDetail(root, id) {
         <h1 class="detail-title">${escapeHtml(n.title)}</h1>
         ${n.title_native ? `<p class="detail-title-en">${escapeHtml(n.title_native)}</p>` : ''}
         <div class="detail-badges">${pills.map((p) => `<span class="stat-pill">${escapeHtml(p)}</span>`).join('')}</div>
-        <div class="genre-chips">${n.genres.map((g) => `<a class="chip" href="#/novels?genre=${encodeURIComponent(g)}">${escapeHtml(g)}</a>`).join('')}</div>
+        <div class="genre-chips">${n.genres.map((g) => `<a class="chip" href="/novels?genre=${encodeURIComponent(g)}">${escapeHtml(g)}</a>`).join('')}</div>
         <div class="hero-actions">${shareButtonHTML()}${n.anilistUrl ? `<a class="btn-pow btn-pow--outline" target="_blank" rel="noopener" href="${escapeHtml(n.anilistUrl)}">🔗 AniList</a>` : ''}</div>
         <div id="novel-tracker">${trackerHTML(n, state.mine)}</div>
       </div>
@@ -193,7 +193,7 @@ export async function renderNovelDetail(root, id) {
       <section class="section">
         <div class="section-head"><h2 class="section-title">📺 Anime Adaptations</h2></div>
         <div class="card-grid">${n.adaptations.map((a) => `
-          <a class="manga-card" href="#/anime/${Number(a.mal_id)}">
+          <a class="manga-card" href="/anime/${Number(a.mal_id)}">
             <div class="poster-wrap">${a.image ? `<img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" loading="lazy" />` : ''}<span class="card-type">Anime</span></div>
             <div class="card-body"><div class="card-title">${escapeHtml(a.title)}</div></div>
           </a>`).join('')}</div>
@@ -245,7 +245,7 @@ let listFilter = 'all';
 
 export async function renderNovelList(root) {
   document.title = 'My Novels — AniNest';
-  if (!Auth.get().user) { navigate('#/login'); return; }
+  if (!Auth.get().user) { navigate('/login'); return; }
   root.innerHTML = `<div class="section-head"><h1 class="section-title">📌 My Novels</h1></div>${tabsHTML('list')}${skeletonGrid(6)}`;
   let list;
   try {
@@ -290,7 +290,7 @@ const FREE_SITES = [
   {
     group: 'Visual novels, free to play',
     sites: [
-      { name: 'Free visual novels on AniNest', url: '#/vn?free=1', about: 'Complete, official visual novels that cost nothing, like Doki Doki Literature Club!', internal: true },
+      { name: 'Free visual novels on AniNest', url: '/vn?free=1', about: 'Complete, official visual novels that cost nothing, like Doki Doki Literature Club!', internal: true },
     ],
   },
   {
@@ -314,7 +314,7 @@ function shelfHTML({ list, finished, local, streak = 0 }) {
   const reading = list.filter((b) => !b.finishedAt).slice(0, 8);
   const next = BOOKWORM_STEPS.find(([n]) => finished < n);
   const goal = local
-    ? '<a href="#/login">Log in</a> to earn XP and badges for every classic you finish.'
+    ? '<a href="/login">Log in</a> to earn XP and badges for every classic you finish.'
     : next ? `${finished} finished · ${next[0] - finished} more for the <strong>${escapeHtml(next[1])}</strong> badge (+40 XP each)` : `${finished} finished · every badge earned 🏆`;
   if (!reading.length && !finished && local) return '';
   return `
@@ -326,7 +326,7 @@ function shelfHTML({ list, finished, local, streak = 0 }) {
       ${reading.length ? `<div class="card-grid">${reading.map((b) => {
     const pct = Math.round(((b.part + 1) / b.parts) * 100);
     return `
-        <a class="manga-card" href="#/read/${Number(b.id)}">
+        <a class="manga-card" href="/read/${Number(b.id)}">
           <div class="poster-wrap">${b.image ? `<img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" loading="lazy" />` : ''}<span class="card-type">${pct}%</span></div>
           <div class="card-body">
             <div class="card-title">${escapeHtml(b.title)}</div>
@@ -347,7 +347,7 @@ export async function renderNovelFree(root, params) {
   const href = (patch) => {
     const next = { ...state, page: 1, ...patch };
     const p = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === 'lang' && v === 'en') && !(k === 'page' && v === 1)));
-    return `#/novels/free${p.toString() ? `?${p}` : ''}`;
+    return `/novels/free${p.toString() ? `?${p}` : ''}`;
   };
   const filters = [
     ['c-topic', 'Topic', 'topic', CLASSIC_TOPICS],
@@ -376,7 +376,7 @@ export async function renderNovelFree(root, params) {
         <input name="q" class="list-input" maxlength="100" placeholder="Search by title or author (e.g. Austen, Frankenstein)…" value="${escapeHtml(state.q)}" aria-label="Search classic novels" />
         <button class="btn-pow btn-pow--pink" type="submit">SEARCH</button>
       </form>
-      ${filterPanelHTML(filters.map(([id, label, key, opts]) => selectHTML(id, label, opts, state[key])).join(''), active, '#/novels/free')}
+      ${filterPanelHTML(filters.map(([id, label, key, opts]) => selectHTML(id, label, opts, state[key])).join(''), active, '/novels/free')}
       <div id="classics">${skeletonGrid(6)}</div>
     </section>
     ${state.q || state.topic || state.era || state.page > 1 ? '' : animeToPageHTML()}
@@ -408,7 +408,7 @@ export async function renderNovelFree(root, params) {
     setResultCount(root, res.count ? `${res.count.toLocaleString()} books` : '');
     slot.innerHTML = res.data.length ? `
       <div class="card-grid">${res.data.map((b) => `
-        <a class="manga-card" href="#/read/${Number(b.id)}">
+        <a class="manga-card" href="/read/${Number(b.id)}">
           <div class="poster-wrap">${b.image ? `<img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title)}" loading="lazy" />` : ''}<span class="card-type">Read here</span></div>
           <div class="card-body">
             <div class="card-title">${escapeHtml(b.title)}</div>

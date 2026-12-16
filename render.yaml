@@ -145,10 +145,9 @@ services:
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; img-src 'self' data: https://cdn.myanimelist.net https://s4.anilist.co https://*.anilist.co https://i.ytimg.com https://www.gutenberg.org https://gutenberg.pglaf.org https://t.vndb.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' https://challenges.cloudflare.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com; media-src 'self' https://v.animethemes.moe https://archive.org https://*.archive.org; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
-    # Not strictly required — this app uses hash-based routing (#/browse,
-    # #/anime/123), so the browser only ever requests / from the server and
-    # everything after the # is handled client-side. Kept anyway as a safe
-    # default in case that ever changes to path-based routing.
+    # Every page has a real path (/browse, /anime/123). A path with no file
+    # behind it gets index.html, and the app's router draws the page; real
+    # files (assets, robots.txt, sitemap.xml) are served as they are.
     # Rules match in order, so the /api/* proxy must come before the SPA
     # catch-all. See VITE_API_URL above for why the API is proxied.
     routes:

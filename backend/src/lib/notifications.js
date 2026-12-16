@@ -94,13 +94,13 @@ export function describe(n) {
   if (n.kind === 'predictions') {
     // ref is "lock:SEASON:YEAR" or "final:SEASON:YEAR"
     const [what, season, year] = String(n.ref).split(':');
-    const link = `#/predictions?season=${season}&year=${year}`;
+    const link = `/predictions?season=${season}&year=${year}`;
     return what === 'lock'
       ? { message: 'Picks lock in less than a day. Finish your guesses!', link }
       : { message: 'Final results are in. See where you placed!', link };
   }
   if (n.kind === 'anime-episodes') {
-    return { message: `${count} new free episode${count === 1 ? '' : 's'} available`, link: `#/anime/${n.ref}` };
+    return { message: `${count} new free episode${count === 1 ? '' : 's'} available`, link: `/anime/${n.ref}` };
   }
-  return { message: count > 1 ? `${count} new chapters available` : 'New chapter available', link: `#/manga/${n.ref}` };
+  return { message: count > 1 ? `${count} new chapters available` : 'New chapter available', link: `/manga/${n.ref}` };
 }

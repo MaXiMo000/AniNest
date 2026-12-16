@@ -1,0 +1,62 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { appPath, route, startRouter, navigate, clearQuery } from '../src/lib/router.js';
+
+// One router for the whole file: startRouter wires window-level listeners once.
+const seen = [];
+route('/anime/:id', ({ path, params, root }) => { seen.push(`anime ${path.id} ${params.toString()}`); root.textContent = `anime ${path.id}`; });
+route('/browse', ({ params }) => { seen.push(`browse ${params.get('q') || ''}`); });
+
+describe('router', () => {
+  beforeEach(() => { seen.length = 0; });
+
+  it('reads app links in path or old hash form, and leaves the API and other sites alone', () => {
+    expect(appPath('/anime/1?x=2')).toBe('/anime/1?x=2');
+    expect(appPath('#/anime/1')).toBe('/anime/1');
+    expect(appPath(`${window.location.origin}/browse?q=a`)).toBe('/browse?q=a');
+    expect(appPath('/api/share/anime/1')).toBeNull();
+    expect(appPath('https://example.org/anime/1')).toBeNull();
+    expect(appPath('')).toBeNull();
+  });
+
+  it('turns an old #/ address into its path without a reload, then follows link clicks', async () => {
+    window.history.replaceState({}, '', '/#/anime/5?tab=reviews');
+    const outlet = document.createElement('main');
+    document.body.replaceChildren(outlet);
+    startRouter(outlet);
+    await Promise.resolve();
+    expect(window.location.pathname + window.location.search).toBe('/anime/5?tab=reviews');
+    expect(window.location.hash).toBe('');
+    expect(seen).toEqual(['anime 5 tab=reviews']);
+    expect(document.querySelector('link[rel="canonical"]').href).toBe(`${window.location.origin}/anime/5?tab=reviews`);
+
+    const a = document.createElement('a');
+    a.href = '/browse?q=frieren';
+    outlet.append(a);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+    a.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(window.location.pathname + window.location.search).toBe('/browse?q=frieren');
+    expect(seen.at(-1)).toBe('browse frieren');
+  });
+
+  it('lets the browser handle new-tab clicks, downloads and API links', () => {
+    const outlet = document.querySelector('main');
+    for (const [href, extra] of [['/anime/9', { ctrlKey: true }], ['/api/auth/export', {}], ['/anime/9', { download: true }]]) {
+      const a = document.createElement('a');
+      a.href = href;
+      if (extra.download) a.setAttribute('download', '');
+      outlet.append(a);
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ctrlKey: Boolean(extra.ctrlKey) });
+      a.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+    }
+  });
+
+  it('navigate() goes to app paths; clearQuery() drops a token from the address', () => {
+    navigate('/anime/7');
+    expect(window.location.pathname).toBe('/anime/7');
+    window.history.replaceState({}, '', '/reset-password?token=abc');
+    clearQuery();
+    expect(window.location.pathname + window.location.search).toBe('/reset-password');
+  });
+});

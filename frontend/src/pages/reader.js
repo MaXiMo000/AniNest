@@ -8,7 +8,7 @@ import { watchAnimeHTML } from '../lib/classicLinks.js';
 import { shareUrl, shareLink } from '../lib/share.js';
 import { quoteCardBlob } from '../lib/quoteCard.js';
 
-// #/read/:id?part=N — a public-domain book (backend/src/lib/classics.js),
+// /read/:id?part=N — a public-domain book (backend/src/lib/classics.js),
 // one chapter at a time, with reading settings kept in this browser, a
 // reading streak, quote cards, offline saving and a LibriVox audiobook.
 
@@ -203,14 +203,14 @@ export async function renderReader(root, id, params) {
   const wordsBefore = book.parts.slice(0, partIndex).reduce((s, p) => s + p.words, 0);
   const percent = Math.round((wordsBefore / book.words) * 100);
   const prefs = loadPrefs();
-  const partHref = (n) => `#/read/${bookId}?part=${n}`;
+  const partHref = (n) => `/read/${bookId}?part=${n}`;
   const offline = isSavedOffline(bookId);
   document.title = `${book.title} — AniNest`;
 
   root.innerHTML = `
     <div class="reader" data-font="${prefs.font}" style="--reader-size:${SIZES[prefs.size]}rem">
       <div class="reader-bar">
-        <a class="chip" href="#/novels/free">← Classics</a>
+        <a class="chip" href="/novels/free">← Classics</a>
         <label class="sr-only" for="reader-part">Chapter</label>
         <select id="reader-part" class="reader-select">
           ${book.parts.map((p, i) => `<option value="${i}" ${i === partIndex ? 'selected' : ''}>${i + 1}. ${escapeHtml(p.title)}</option>`).join('')}
@@ -234,7 +234,7 @@ export async function renderReader(root, id, params) {
 
       <p class="reader-info">
         ${book.parts.length > 1 ? `Chapter ${partIndex + 1} of ${book.parts.length} · ` : ''}~${minutes(part.words)} min · ${percent}% through the book<span data-streak></span>
-        ${Auth.get().user ? '' : ' · <a href="#/login">Log in</a> to keep your place on every device and earn XP for finishing'}
+        ${Auth.get().user ? '' : ' · <a href="/login">Log in</a> to keep your place on every device and earn XP for finishing'}
       </p>
       ${watchAnimeHTML(bookId)}
 
@@ -249,7 +249,7 @@ export async function renderReader(root, id, params) {
         <span class="reader-nav-count">${partIndex + 1} / ${book.parts.length}</span>
         ${partIndex < book.parts.length - 1
     ? `<a class="btn-pow btn-pow--sm btn-pow--pink" href="${partHref(partIndex + 1)}">Next ▶</a>`
-    : '<a class="btn-pow btn-pow--sm btn-pow--pink" href="#/novels/free">More classics ▶</a>'}
+    : '<a class="btn-pow btn-pow--sm btn-pow--pink" href="/novels/free">More classics ▶</a>'}
       </nav>
 
       <p class="reader-credit">

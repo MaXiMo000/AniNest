@@ -53,7 +53,7 @@ novelsRouter.get('/genres', (_req, res) => res.json({ data: GENRE_NAMES }));
 
 // Public-domain classics, searched in AniNest's own copy of the Project
 // Gutenberg catalog (lib/classicsCatalog.js). Until that has loaded, Gutendex
-// answers instead. Each result opens in the reader (#/read/:id), which checks
+// answers instead. Each result opens in the reader (/read/:id), which checks
 // the book's copyright status before serving it.
 const CLASSIC_TOPICS = {
   adventure: 'adventure', scifi: 'science fiction', fantasy: 'fantasy', mystery: 'detective', horror: 'horror',

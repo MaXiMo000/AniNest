@@ -61,7 +61,7 @@ test('reset password: a good link saves and goes to login', async ({ page }) => 
   await page.goto(`/#/reset-password?token=${'a'.repeat(64)}`);
   await page.fill('#password', 'resethorse789');
   await page.click('#reset-form button[type="submit"]');
-  await expect(page).toHaveURL(/#\/login$/);
+  await expect(page).toHaveURL(/\/login$/);
   expect(body).toEqual({ token: 'a'.repeat(64), password: 'resethorse789' });
 });
 

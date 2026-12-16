@@ -13,7 +13,7 @@ function rowHTML(row, index, myUsername) {
   return html`
     <li class="leaderboard-row ${isMe ? 'is-me' : ''}">
       <span class="leaderboard-rank">${RANK_MEDAL[rank] || `#${rank}`}</span>
-      <a class="leaderboard-user" href="#/u/${encodeURIComponent(row.username)}">${row.username}</a>
+      <a class="leaderboard-user" href="/u/${encodeURIComponent(row.username)}">${row.username}</a>
       <span class="leaderboard-level">LV ${row.level} · ${row.title}</span>
       <span class="leaderboard-streak">⭐ ${row.xp.toLocaleString()} XP</span>
     </li>`;
@@ -52,8 +52,8 @@ export async function renderXpLeaderboard(root) {
       </div>` : ''}
 
     <div class="hero-actions" style="justify-content:center;margin-top:24px">
-      <a href="#/games" class="btn-pow btn-pow--pink">🎮 EARN XP</a>
-      ${myUsername ? `<a href="#/u/${encodeURIComponent(myUsername)}" class="btn-pow btn-pow--outline">👤 My Profile</a>` : '<a href="#/login" class="btn-pow btn-pow--outline">LOG IN</a>'}
+      <a href="/games" class="btn-pow btn-pow--pink">🎮 EARN XP</a>
+      ${myUsername ? `<a href="/u/${encodeURIComponent(myUsername)}" class="btn-pow btn-pow--outline">👤 My Profile</a>` : '<a href="/login" class="btn-pow btn-pow--outline">LOG IN</a>'}
     </div>
   `;
 }

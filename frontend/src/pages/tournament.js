@@ -3,6 +3,7 @@ import { Auth } from '../lib/authStore.js';
 import { escapeHtml, emptyHTML, errorHTML, loadingHTML, showToast, wireRetry } from '../lib/ui.js';
 import { autoplayVideoOnView } from '../lib/autoplayOnView.js';
 import { powSelectHTML } from '../lib/powSelect.js';
+import { navigate } from '../lib/router.js';
 
 // Season OP/ED tournament (backend/src/routes/tournaments.js): the season's
 // 16 most popular shows' openings (or endings) in a bracket, one round every
@@ -52,7 +53,7 @@ function sideHTML(data, round, m, seed) {
         <span class="duel-seed">#${s.seed}</span>
         <strong class="duel-song">${escapeHtml(s.title)}</strong>
         ${s.artist ? `<span class="duel-artist">${escapeHtml(s.artist)}</span>` : ''}
-        <a class="duel-anime" href="#/anime/${Number(s.mal_id)}">${escapeHtml(s.anime_title)} · ${escapeHtml(s.slug)}</a>
+        <a class="duel-anime" href="/anime/${Number(s.mal_id)}">${escapeHtml(s.anime_title)} · ${escapeHtml(s.slug)}</a>
         <div class="duel-actions">
           <button class="chip" data-play="${s.seed}">▶ Play</button>
           ${action}
@@ -103,7 +104,7 @@ function statusHTML(data) {
       </div>`;
   }
   if (!open) return `<p class="tournament-status">Voting opens ${escapeHtml(relativeTime(data.rounds[0].opensAt))}.</p>`;
-  const login = Auth.get().user ? '' : ' <a href="#/login">Log in</a> to vote.';
+  const login = Auth.get().user ? '' : ' <a href="/login">Log in</a> to vote.';
   return `<p class="tournament-status"><strong>${escapeHtml(open.name)}</strong> · voting closes ${escapeHtml(relativeTime(open.closesAt))}. Ties go to the higher seed.${login}</p>`;
 }
 
@@ -164,7 +165,7 @@ function wire(root, slot, state) {
 }
 
 const SEASON_RE = /^(WINTER|SPRING|SUMMER|FALL)$/;
-const pickHref = (kind, pick) => `#/tournament?kind=${kind}${pick ? `&season=${pick.season}&year=${pick.year}` : ''}`;
+const pickHref = (kind, pick) => `/tournament?kind=${kind}${pick ? `&season=${pick.season}&year=${pick.year}` : ''}`;
 
 // Past seasons, filled in after the bracket loads (GET /api/tournaments/seasons).
 async function loadSeasonPicker(root, kind, pick) {
@@ -187,7 +188,7 @@ async function loadSeasonPicker(root, kind, pick) {
   })}`;
   slot.querySelector('#season-select').addEventListener('change', (e) => {
     const [season, year] = e.target.value.split(':');
-    window.location.hash = pickHref(kind, e.target.value ? { season, year } : null);
+    navigate(pickHref(kind, e.target.value ? { season, year } : null));
   });
 }
 
