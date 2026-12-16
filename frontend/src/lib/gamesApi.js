@@ -5,9 +5,10 @@ export const Games = {
   mangaDaily: () => apiGet('/api/games/manga-daily'),
   // period: 'all' (default) or 'week'
   leaderboard: (game, period = 'all') => apiGet(`/api/games/${game}/leaderboard${period === 'week' ? '?period=week' : ''}`),
-  // The dailies are judged by the server (backend/src/lib/dailyPlay.js); round counts from 0.
-  dailyGuess: (date, round, choice) => apiPost('/api/games/daily/guess', { date, round, choice }),
-  mangaDailyGuess: (date, round, choice) => apiPost('/api/games/manga-daily/guess', { date, round, choice }),
+  // The dailies are judged by the server (backend/src/lib/dailyPlay.js);
+  // `picks` is every choice id picked on the puzzle, the new guess last.
+  dailyGuess: (date, picks) => apiPost('/api/games/daily/guess', { date, picks }),
+  mangaDailyGuess: (date, picks) => apiPost('/api/games/manga-daily/guess', { date, picks }),
   myStats: () => apiGet('/api/games/me/stats'),
   // Higher or Lower is dealt and judged by the server (backend/src/lib/hlGame.js).
   hlStart: (game, seed) => apiPost('/api/games/hl/start', { game, seed: seed || null }),

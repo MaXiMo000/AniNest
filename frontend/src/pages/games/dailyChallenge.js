@@ -8,8 +8,8 @@ import {
 } from '../../lib/gameFx.js';
 
 // Wordle-style: up to MAX_ATTEMPTS rounds against the SAME mystery title.
-// Each round brings fresh wrong answers and a little less blur on the cover,
-// so failing every round is a genuine loss, not just a slower win.
+// A miss swaps the wrong answer picked for a new one and takes a little blur
+// off the cover; failing every round is a genuine loss.
 //
 // The server deals and judges it (backend/src/lib/dailyPlay.js): this page
 // gets the clues and one round's choices at a time, never which is right,
@@ -27,7 +27,7 @@ const KINDS = {
     other: { path: '/games/manga-daily', label: '📖 Try the Manga Daily' },
     storagePrefix: 'aninest_daily_',
     state: () => Games.daily(),
-    guess: (date, round, choice) => Games.dailyGuess(date, round, choice),
+    guess: (date, picks) => Games.dailyGuess(date, picks),
     link: (answer) => `/anime/${Number(answer.id)}`,
     statsKey: 'daily',
   },
@@ -39,7 +39,7 @@ const KINDS = {
     other: { path: '/games/daily', label: '📅 Try the Anime Daily' },
     storagePrefix: 'aninest_manga_daily_',
     state: () => Games.mangaDaily(),
-    guess: (date, round, choice) => Games.mangaDailyGuess(date, round, choice),
+    guess: (date, picks) => Games.mangaDailyGuess(date, picks),
     link: (answer) => `/manga/${encodeURIComponent(answer.id)}`,
     statsKey: 'mangaDaily',
   },
@@ -254,7 +254,7 @@ async function renderDaily(root, kind) {
     const played = state.guesses.length;
     let next;
     try {
-      next = await kind.guess(state.date, played, chosenId);
+      next = await kind.guess(state.date, [...state.picks, chosenId]);
     } catch (err) {
       showToast(err.status === 400 ? err.message : 'Couldn’t check that guess — try again.');
       locked = false;
