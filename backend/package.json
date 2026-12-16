@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "drill": "node --test test/outageDrill.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",

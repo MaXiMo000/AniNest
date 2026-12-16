@@ -76,9 +76,14 @@ export async function cached(key, ttlMs, fn, { stale = false } = {}) {
   return load(key, ttlMs, fn, stale ? STALE_MS : 0);
 }
 
-// Test hook: an empty cache, as after a restart.
+// Test hooks: an empty cache, as after a restart; every entry past its TTL,
+// as after a quiet spell.
 export function cacheClear() {
   store.clear();
+}
+
+export function cacheExpire() {
+  for (const entry of store.values()) entry.expiresAt = Date.now() - 1;
 }
 
 setInterval(() => {
