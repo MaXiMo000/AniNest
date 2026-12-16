@@ -58,10 +58,9 @@ function mapGenres(genreNames = []) {
 }
 
 // AniList's `studios(isMain: true)` connection can list the same studio
-// twice for one title (confirmed directly against the live API, same
-// quirk as the Studio.media / Staff.characterMedia connections elsewhere
-// in this file) - dedupe once here so every caller of normalizeAniListMedia
-// gets a clean list, not just the new studio-browse feature.
+// twice for one title (the same quirk as the Studio.media and
+// Staff.characterMedia connections elsewhere in this file) - dedupe once
+// here so every caller of normalizeAniListMedia gets a clean list.
 function dedupeStudios(nodes = []) {
   const seen = new Set();
   return nodes.filter((s) => {
@@ -397,8 +396,7 @@ export async function anilistStudioByName(name) {
     name: data.Studio.name,
     // AniList's own `media` connection returns each title duplicated when a
     // studio is credited on it more than once (e.g. both as the animation
-    // studio and separately as a producer) - not a bug in this code, just
-    // how the connection resolves, confirmed directly against the live API.
+    // studio and separately as a producer), so the list is deduped.
     media: dedupeMediaByMalId((data.Studio.media?.nodes || []).map(normalizeAniListMedia).filter(Boolean)),
   };
 }

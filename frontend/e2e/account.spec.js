@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { mockApi, POOL } from './mockApi.js';
 
-// The screens added by the 2026-09-27 audit fixes: account & privacy,
-// password reset, share buttons, review reports and the admin queue.
+// Account and privacy screens, password reset, share buttons, review
+// reports and the admin queue.
 const API = 'http://localhost:8787';
 const HEADERS = { 'access-control-allow-origin': 'http://localhost:5199', 'access-control-allow-credentials': 'true', 'x-csrf-token': 'test' };
 const reply = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body), headers: HEADERS });

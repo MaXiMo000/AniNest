@@ -1,6 +1,6 @@
-// Tests for the 2026-09-27 audit fixes: per-visitor rate limits behind the
-// Render proxies, account management, case-insensitive usernames, cookie
-// flags, per-account login backoff and the smaller hardening items.
+// Security tests: per-visitor rate limits behind the Render proxies, account
+// management, case-insensitive usernames, cookie flags, per-account login
+// backoff, log redaction and the smaller hardening items.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

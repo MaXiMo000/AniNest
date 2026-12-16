@@ -42,7 +42,7 @@ await db.execute('PRAGMA foreign_keys = ON');
 const applied = await migrate(db);
 if (applied.length) logger.info({ applied }, 'database migrations applied');
 
-// Usernames are unique regardless of case, so "MaXiMo000" and "maximo000"
+// Usernames are unique regardless of case, so "Rin" and "rin"
 // can't be two different people. Registration checks this too (routes/auth.js);
 // the index is the backstop. If older look-alike accounts already exist the
 // index can't be built, so boot carries on with the route check alone (which

@@ -17,8 +17,8 @@ import { upstreamFetch } from './upstream.js';
 const BASE = 'https://www.googleapis.com/youtube/v3';
 
 // Curated, hand-verified allowlist of officially-licensed free-episode
-// channels (channel ids confirmed live against each channel's own page,
-// not guessed) - search is always scoped to one of these via channelId, so
+// channels (each id taken from the channel's own page) - search is always
+// scoped to one of these via channelId, so
 // results can never come from an arbitrary/unofficial uploader.
 export const CURATED_CHANNELS = [
   { id: 'museasia', channelId: 'UCGbshtvS9t-8CW11W7TooQg', name: 'Muse Asia' },
