@@ -1,0 +1,45 @@
+name: Scheduled jobs
+
+# The backend's hosting plan puts it to sleep when nobody is using it, and its
+# in-process timers sleep with it. Every three hours this wakes it and runs
+# whichever background jobs are due (POST /api/jobs/run, see
+# backend/src/lib/jobs.js): manga chapter checks, the weekly digest,
+# prediction reminders, free-episode link checks and cache warm-up.
+# Needs the JOBS_URL repository variable and the JOBS_TOKEN secret (see
+# DEPLOY.md); without them it does nothing.
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run due background jobs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Wake the backend and run due jobs
+        env:
+          JOBS_URL: ${{ vars.JOBS_URL }}
+          JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
+        run: |
+          if [ -z "$JOBS_URL" ] || [ -z "$JOBS_TOKEN" ]; then
+            echo "::notice::JOBS_URL or JOBS_TOKEN is not set, so there is nothing to run."
+            exit 0
+          fi
+          # A sleeping backend takes about a minute to start, and its proxy may
+          # answer 502 or 503 meanwhile. Retrying is safe: a job that already
+          # ran is no longer due.
+          curl --silent --show-error --fail-with-body \
+            --retry 4 --retry-delay 30 --retry-connrefused --max-time 900 \
+            -X POST -H "Authorization: Bearer $JOBS_TOKEN" \
+            "$JOBS_URL" > report.json
+          jq . report.json
+          jq -e '.failed == 0' report.json > /dev/null

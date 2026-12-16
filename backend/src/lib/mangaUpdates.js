@@ -1,5 +1,4 @@
 import { db } from './db.js';
-import { logger } from './logger.js';
 import { mangaLatestChapters } from './mangadex.js';
 import { notifyNewChapter } from './notifications.js';
 
@@ -48,18 +47,4 @@ export async function pollMangaUpdates({ fetchLatest = mangaLatestChapters } = {
     }
   }
   return { tracked: ids.length, checked, notified };
-}
-
-const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-
-// Started from server.js only (never by the test suite, which builds the app
-// via createApp). The first pass waits a couple of minutes so a fresh deploy
-// isn't doing upstream work while it warms up.
-export function startMangaUpdatePolling() {
-  if (process.env.NODE_ENV === 'test' || process.env.MANGA_POLL === 'off') return;
-  const run = () => pollMangaUpdates()
-    .then((r) => logger.info(r, 'manga update poll finished'))
-    .catch((err) => logger.error({ err }, 'manga update poll failed'));
-  setTimeout(run, 2 * 60 * 1000).unref();
-  setInterval(run, SIX_HOURS_MS).unref();
 }

@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { logger } from './logger.js';
-import { isMailEnabled, sendMail } from './mailer.js';
+import { sendMail } from './mailer.js';
 import { anilistAiringForMalIds } from './anilist.js';
 import { friendsActivity } from './feed.js';
 import { describe } from './notifications.js';
@@ -15,7 +15,6 @@ import { renderEmail } from './emailTemplate.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
-const CHECK_MS = 60 * 60 * 1000;
 // Gmail SMTP allows ~500 mails a day; move to Resend (or batch sends) past that.
 const PER_RUN = 100;
 
@@ -158,11 +157,4 @@ export async function runDigests(nowMs = Date.now()) {
     await db.execute({ sql: 'UPDATE users SET digest_sent_at = ? WHERE id = ?', args: [new Date(nowMs).toISOString(), userId] });
   }
   return sent;
-}
-
-export function startDigests() {
-  if (!isMailEnabled()) return;
-  const run = () => runDigests().catch((err) => logger.error({ err }, 'weekly digest run failed'));
-  setTimeout(run, 60 * 1000).unref();
-  setInterval(run, CHECK_MS).unref();
 }

@@ -75,6 +75,20 @@ In Google Cloud Console, create a project, enable **YouTube Data API v3**, and c
 free quota is 10,000 units a day. Importing a channel costs about 1 unit per 50 videos, and a search costs 100. When the quota runs
 out the admin page says so. Pasting links by hand and user submissions keep working without the key.
 
+## 6. Scheduled jobs
+
+The free plan puts the backend to sleep after 15 idle minutes, and its in-process timers stop with it. A GitHub Action
+(`.github/workflows/jobs.yml`) wakes it every three hours and runs whichever background jobs are due: new-chapter checks,
+the Sunday digest, prediction reminders, free-episode link checks and cache warm-up.
+
+1. In Render, open **aninest-backend > Environment** and copy the generated `JOBS_TOKEN`.
+2. In GitHub, open **Settings > Secrets and variables > Actions**. Add the secret `JOBS_TOKEN` with that value, and the
+   variable `JOBS_URL` set to `https://aninest-backend.onrender.com/api/jobs/run`.
+3. Run **Scheduled jobs** once from the **Actions** tab. Its log lists what each job did.
+
+Each wake keeps the service up for about 15 minutes, so this uses roughly 60 of the plan's 750 monthly hours. GitHub pauses
+scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab if that happens.
+
 ## Checking a deploy
 
 ```bash

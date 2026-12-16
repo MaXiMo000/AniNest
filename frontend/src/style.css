@@ -2998,3 +2998,37 @@ label.btn-pow { cursor: pointer; }
 .reader-quote-btn { position: fixed; z-index: 50; box-shadow: 3px 3px 0 var(--ink); }
 .reader-quote-btn[hidden] { display: none; }
 .reader-tip { text-align: center; }
+
+/* ---- Cold start: the API waking from sleep (lib/coldStart.js) ---- */
+.cold-start {
+  max-width: 560px;
+  margin: 48px auto;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--panel);
+  border: var(--border-w) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-off) var(--shadow-off) 0 var(--ink);
+}
+.cold-start-emoji { font-size: 3.5rem; line-height: 1; margin-bottom: 8px; }
+.cold-start-note { color: var(--muted); font-weight: 700; margin: 8px 0 20px; }
+.cold-start-bar {
+  height: 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+/* Fills towards 92% over the typical wake time; the counter below is exact. */
+.cold-start-bar span {
+  display: block;
+  height: 100%;
+  width: 4%;
+  background: var(--yellow);
+  animation: cold-start-fill 60s cubic-bezier(0.2, 0.6, 0.35, 1) forwards;
+}
+@keyframes cold-start-fill { to { width: 92%; } }
+.cold-start-elapsed { margin-top: 10px; font-family: var(--font-display); font-size: 1.4rem; color: var(--text-yellow); }
+@media (prefers-reduced-motion: reduce) {
+  .cold-start-bar { display: none; }
+}

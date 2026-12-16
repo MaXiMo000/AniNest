@@ -1,6 +1,5 @@
 import { db } from './db.js';
-import { logger } from './logger.js';
-import { isConfigured, videoAvailability } from './youtube.js';
+import { videoAvailability } from './youtube.js';
 
 // Daily check of the free-watch links against YouTube: stores each video's
 // region lists (the detail page filters by the viewer's country) and marks
@@ -44,14 +43,3 @@ export async function checkWatchSources({ limit = MAX_PER_RUN } = {}) {
   return { checked: rows.rows.length, expired, restored };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Started from server.js only, and only with a YouTube key.
-export function startWatchSourceChecks() {
-  if (process.env.NODE_ENV === 'test' || !isConfigured()) return;
-  const run = () => checkWatchSources()
-    .then((r) => logger.info(r, 'watch source check finished'))
-    .catch((err) => logger.error({ err }, 'watch source check failed'));
-  setTimeout(run, 5 * 60 * 1000).unref();
-  setInterval(run, DAY_MS).unref();
-}

@@ -7,6 +7,7 @@ import { wireCardEvents, wireMangaCardEvents, updateFavCount, updateMangaFavCoun
 import { Favorites } from './lib/store.js';
 import { MangaFavorites } from './lib/mangaStore.js';
 import { Auth } from './lib/authStore.js';
+import { whenServerAwake } from './lib/coldStart.js';
 import { Notifications } from './lib/notificationsApi.js';
 import { installGlobalErrorReporting } from './lib/errorReporter.js';
 import { wirePowSelects } from './lib/powSelect.js';
@@ -238,13 +239,11 @@ async function boot() {
   // Auth.get().user synchronously on their very first render to decide
   // whether to redirect (e.g. bounce a logged-out visitor away from
   // /account) - that's only correct once Auth.init() has actually
-  // resolved, so startRouter() can't fire until then. Without this
-  // loading state, #app sits completely empty for that whole wait - on a
-  // cold Render free-tier backend (documented elsewhere in this repo: a
-  // spun-down instance can take 20-60s to wake) that's a long blank page
-  // with zero feedback, easy to mistake for the site being broken.
-  app.innerHTML = loadingHTML('WAKING UP ANINEST');
-  await Auth.init();
+  // resolved, so startRouter() can't fire until then. A sleeping server
+  // makes that first request slow, so it goes through whenServerAwake,
+  // which explains the wait instead of leaving a spinner up for a minute.
+  app.innerHTML = loadingHTML('LOADING');
+  await Auth.init((load) => whenServerAwake(app, load));
   await Favorites.loadFromServer();
   await MangaFavorites.loadFromServer();
   renderAuthArea();

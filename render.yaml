@@ -92,6 +92,11 @@ services:
       # change or delete it, or everyone with two-factor login on is locked out.
       - key: TOTP_KEY
         generateValue: true
+      # Lets the scheduled GitHub Action (.github/workflows/jobs.yml) wake
+      # this service and run background jobs through POST /api/jobs/run.
+      # Render generates it; copy it into the repository's JOBS_TOKEN secret.
+      - key: JOBS_TOKEN
+        generateValue: true
 
   - name: aninest-frontend
     type: web
