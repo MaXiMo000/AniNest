@@ -2,6 +2,7 @@ import { createClient } from '@libsql/client';
 import { track } from './tidewatch-metrics.js';
 import { logger } from './logger.js';
 import { migrate } from './migrate.js';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +21,8 @@ if (process.env.TURSO_DATABASE_URL && !isRemote) {
   logger.warn('TURSO_DATABASE_URL is set but NODE_ENV is not production: using the local database file instead');
 }
 const localPath = process.env.DB_PATH || path.join(__dirname, '..', '..', 'data', 'aninest.db');
+// A fresh clone has no data folder (it's git-ignored), and SQLite won't create one.
+if (!isRemote) fs.mkdirSync(path.dirname(localPath), { recursive: true });
 // Windows paths (C:\...) need forward slashes in a file: URL — backslashes
 // and the drive-letter colon otherwise confuse the URL parser.
 const localFileUrl = `file:${localPath.replace(/\\/g, '/')}`;
