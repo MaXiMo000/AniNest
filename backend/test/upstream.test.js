@@ -73,10 +73,15 @@ test('not-found answers and rate limits are told apart', async () => {
 });
 
 test('paced calls to one host start at least the gap apart', async () => {
+  // Timed as each call goes out: when the server reads it depends on load.
   const starts = [];
-  reply = (_req, res) => { starts.push(Date.now()); res.end(); };
-  await Promise.all([1, 2, 3].map(() => upstreamFetch(`${base}/paced`, { minGapMs: 60 })));
-  starts.sort((a, b) => a - b);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (...args) => { starts.push(performance.now()); return realFetch(...args); };
+  try {
+    await Promise.all([1, 2, 3].map(() => upstreamFetch(`${base}/paced`, { minGapMs: 60 })));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
   assert.ok(starts[1] - starts[0] >= 55 && starts[2] - starts[1] >= 55, JSON.stringify(starts));
 });
 

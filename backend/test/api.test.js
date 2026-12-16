@@ -924,6 +924,11 @@ test('round games: helpers for choices, clues, typed answers and timelines', asy
   const used = new Set();
   assert.deepEqual([0, 1, 2].map(() => r.drawUnused(list, used, rng).id).sort(), [1, 2, 3], 'everything once before repeats');
   assert.equal(r.synopsisSnippet({ title: 'Frieren', synopsis: 'Frieren travels on. (Source: Crunchyroll)' }), '████ travels on.');
+  // Telling words of the title go too, singular or plural; short words and longer words that contain one stay.
+  assert.equal(r.synopsisSnippet({ title: 'Cyberpunk: Edgerunners', synopsis: 'He becomes an edgerunner in a cyberpunk city.' }), 'He becomes an ████ in a ████ city.');
+  assert.equal(r.synopsisSnippet({ title: 'Shingeki no Kyojin', title_english: 'Attack on Titan', synopsis: 'Titans attack on the titanic walls.' }), '████ ████ on the titanic walls.');
+  assert.equal(r.synopsisSnippet({ title: 'My Hero Academia', synopsis: 'Heroes and a Pokémon.' }), '████ and a Pokémon.');
+  assert.equal(r.synopsisSnippet({ title: 'Pokémon: Season 2', synopsis: 'A Pokémon season.' }), 'A ████ season.');
   assert.ok(r.typedGuessMatches('frieren', { title: "Frieren: Beyond Journey's End" }));
   assert.ok(r.typedGuessMatches('The Attack on Titan', { title: 'Attack on Titan' }));
   assert.ok(!r.typedGuessMatches('fri', { title: "Frieren: Beyond Journey's End" }));

@@ -90,11 +90,24 @@ export function poolForDifficulty(pool, difficulty) {
 
 const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Title words that would give it away on their own: not short ones, and not
+// the words half of all titles share. Each with its likely singular, so
+// "Edgerunners" also covers "an edgerunner".
+const SHARED_TITLE_WORDS = new Set(['season', 'part', 'movie', 'film', 'final', 'chapter', 'series', 'special', 'story', 'with', 'from', 'this', 'that', 'your', 'into', 'over', 'when', 'what', 'where']);
+function telltaleForms(title) {
+  const words = title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4 && !SHARED_TITLE_WORDS.has(w) && !/^\d+$/.test(w));
+  return [...new Set(words.flatMap((w) => [w, w.replace(/(?<!s)s$/, ''), w.replace(/es$/, '')]))].filter((f) => f.length >= 4);
+}
+
 // The synopsis without its "(Source: ...)" line and with the show's own title
-// blacked out, trimmed to a clue.
+// blacked out, whole and word by word, trimmed to a clue.
 export function synopsisSnippet(anime) {
   let text = (anime.synopsis || '').replace(/\(Source:.*$/is, '').trim();
-  for (const t of [anime.title, anime.title_english].filter(Boolean)) text = text.replace(new RegExp(escapeRegExp(t), 'gi'), '████');
+  for (const t of [anime.title, anime.title_english].filter(Boolean)) {
+    text = text.replace(new RegExp(escapeRegExp(t), 'gi'), '████');
+    const forms = telltaleForms(t);
+    if (forms.length) text = text.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:${forms.map(escapeRegExp).join('|')})(?:e?s)?(?![\\p{L}\\p{N}])`, 'giu'), '████');
+  }
   if (text.length > SNIPPET_MAX_CHARS) text = `${text.slice(0, SNIPPET_MAX_CHARS).replace(/\s+\S*$/, '')}…`;
   return text || 'No synopsis for this one: go by the cover!';
 }
