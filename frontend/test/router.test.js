@@ -39,6 +39,13 @@ describe('router', () => {
     expect(seen.at(-1)).toBe('browse frieren');
   });
 
+  it('an old #/ address pasted into an open tab opens that page', async () => {
+    window.location.hash = '#/anime/12';
+    await new Promise((r) => { setTimeout(r, 0); });
+    expect(window.location.pathname + window.location.hash).toBe('/anime/12');
+    expect(seen.at(-1)).toBe('anime 12 ');
+  });
+
   it('lets the browser handle new-tab clicks, downloads and API links', () => {
     const outlet = document.querySelector('main');
     for (const [href, extra] of [['/anime/9', { ctrlKey: true }], ['/api/auth/export', {}], ['/anime/9', { download: true }]]) {

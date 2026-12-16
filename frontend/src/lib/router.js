@@ -142,12 +142,24 @@ function onLinkClick(e) {
   navigate(path);
 }
 
+// An old #/ address, whether the page loads with it or it is pasted into an
+// open tab (which changes only the fragment), becomes its path in place.
+// Returns whether it did.
+function upgradeOldAddress() {
+  const path = window.location.hash.startsWith('#/') && appPath(window.location.hash);
+  if (path) window.history.replaceState({}, '', path);
+  return Boolean(path);
+}
+
 export function startRouter(el) {
   outlet = el;
   if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
-  const legacy = appPath(window.location.hash);
-  if (window.location.hash.startsWith('#/') && legacy) window.history.replaceState({}, '', legacy);
+  upgradeOldAddress();
   document.addEventListener('click', onLinkClick);
-  window.addEventListener('popstate', (e) => dispatch({ restoreY: e.state?.scrollY ?? null }));
+  window.addEventListener('popstate', (e) => {
+    upgradeOldAddress();
+    dispatch({ restoreY: e.state?.scrollY ?? null });
+  });
+  window.addEventListener('hashchange', () => { if (upgradeOldAddress()) dispatch(); });
   dispatch();
 }
