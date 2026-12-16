@@ -10,11 +10,12 @@ import { GUTENBERG_MIRROR, coverUrl } from './classics.js';
 // The whole catalog is kept in memory (~75k rows, tens of MB); it can move
 // into SQLite with full-text search if the instance gets tight on memory.
 
-// The main site first, then Gutenberg's own file server (see classics.js).
+// Gutenberg's own file server first, then the main site (see classics.js).
 const CATALOG_URLS = [
-  'https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz',
   `${GUTENBERG_MIRROR}/cache/epub/feeds/pg_catalog.csv.gz`,
+  'https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz',
 ];
+// Only the main site has the popularity ranking; one page a day.
 const TOP_URL = 'https://www.gutenberg.org/browse/scores/top';
 const REFRESH_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 15 * 60 * 1000;

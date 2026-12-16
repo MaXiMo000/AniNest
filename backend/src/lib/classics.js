@@ -2,7 +2,7 @@ import { logger } from './logger.js';
 import { upstreamFetch } from './upstream.js';
 
 // Public-domain books read inside AniNest. The catalog record comes from
-// Gutendex and the text from gutenberg.org; only books Gutendex marks as out
+// Gutendex and the text from Project Gutenberg's files; only books Gutendex marks as out
 // of copyright (in the US) are served. The Project Gutenberg header and
 // license footer are removed, so the text is served as plain public-domain
 // text with a link back to its source.
@@ -127,12 +127,13 @@ export function parseBook(raw) {
   return parts.filter((p) => p.paragraphs.length).map((p) => ({ ...p, words: words(p.paragraphs.join(' ')) }));
 }
 
-// Project Gutenberg's own file server (run by its foundation, PGLAF) carries
-// the same files as www.gutenberg.org and stays up through the main site's
-// maintenance windows, so every file is tried there when the main site fails.
-// Covers always come from it: an <img> can't fall back to a second host.
+// Files come from Project Gutenberg's own file server (run by its foundation,
+// PGLAF) first. It carries the same files as www.gutenberg.org, which is meant
+// for people in browsers and blocks automated traffic it notices (see its
+// robot access policy); the main site is the fallback. Covers always come
+// from the file server: an <img> can't fall back to a second host.
 export const GUTENBERG_MIRROR = 'https://gutenberg.pglaf.org';
-const GUTENBERG_HOSTS = ['https://www.gutenberg.org', GUTENBERG_MIRROR];
+const GUTENBERG_HOSTS = [GUTENBERG_MIRROR, 'https://www.gutenberg.org'];
 export const coverUrl = (id) => `${GUTENBERG_MIRROR}/cache/epub/${Number(id)}/pg${Number(id)}.cover.medium.jpg`;
 
 // The first host that answers `path` successfully; otherwise the last answer
@@ -220,10 +221,10 @@ async function loadBook(id) {
   const meta = catalogEntry(record);
   if (!meta.readable) throw Object.assign(new Error('This book can’t be read here.'), { status: 404 });
 
-  // The edition Gutendex names first; the same text from Gutenberg's file
-  // server when that host fails.
-  let textRes = await fetcher(textUrl(record.formats)).catch(() => null);
-  if (!textRes?.ok) textRes = await fromGutenberg(`/cache/epub/${id}/pg${id}.txt`).catch(() => null);
+  // The plain-text file from the file server first; the edition Gutendex
+  // names only when neither Gutenberg host has it.
+  let textRes = await fromGutenberg(`/cache/epub/${id}/pg${id}.txt`).catch(() => null);
+  if (!textRes?.ok && textUrl(record.formats)) textRes = await fetcher(textUrl(record.formats)).catch(() => null);
   if (!textRes?.ok) throw Object.assign(new Error('Book text unavailable'), { status: 502 });
   const raw = await textRes.text();
   if (raw.length > MAX_BYTES) throw Object.assign(new Error('This book is too long to read here.'), { status: 404 });

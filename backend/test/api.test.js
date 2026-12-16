@@ -2195,6 +2195,8 @@ test('classics reader: chapters, copyright guard, progress that has to be read i
     assert.equal(book.mine, null);
     const part = (await anon.get('/api/novels/classics/92101/parts/1')).json;
     assert.equal(part.paragraphs[0].startsWith('word20'), true);
+    assert.ok(fetched.includes('https://gutenberg.pglaf.org/cache/epub/92101/pg92101.txt'), 'text comes from Gutenberg’s file server');
+    assert.ok(!fetched.some((u) => u.startsWith('https://www.gutenberg.org/')), 'the main site, meant for people, isn’t touched while the file server answers');
     assert.equal(JSON.stringify(part).includes('License'), false, 'the Gutenberg license footer is removed');
     assert.equal((await anon.get('/api/novels/classics/92101/parts/3')).status, 404);
     assert.equal((await anon.get('/api/novels/classics/92102')).status, 404, 'books still in copyright are never served');
