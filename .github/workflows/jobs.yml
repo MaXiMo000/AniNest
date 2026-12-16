@@ -5,8 +5,8 @@ name: Scheduled jobs
 # whichever background jobs are due (POST /api/jobs/run, see
 # backend/src/lib/jobs.js): manga chapter checks, the weekly digest,
 # prediction reminders, free-episode link checks and cache warm-up.
-# Needs the JOBS_URL repository variable and the JOBS_TOKEN secret (see
-# DEPLOY.md); without them it does nothing.
+# Needs the JOBS_TOKEN repository secret and JOBS_URL as a repository variable
+# or secret (see DEPLOY.md); without them it does nothing.
 
 on:
   schedule:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Wake the backend and run due jobs
         env:
-          JOBS_URL: ${{ vars.JOBS_URL }}
+          JOBS_URL: ${{ vars.JOBS_URL || secrets.JOBS_URL }}
           JOBS_TOKEN: ${{ secrets.JOBS_TOKEN }}
         run: |
           if [ -z "$JOBS_URL" ] || [ -z "$JOBS_TOKEN" ]; then
