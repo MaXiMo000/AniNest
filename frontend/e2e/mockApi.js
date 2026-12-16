@@ -72,7 +72,8 @@ export async function mockApi(page, { user = null } = {}) {
       return json(route, { data: [1, 2, 3, 4].map((n) => ({ role: n < 3 ? 'Main' : 'Supporting', character: { name: `Character ${n}` } })) });
     }
     // The dailies, played like the server plays them (backend/src/lib/dailyPlay.js):
-    // one round of choices at a time, the answer only once it's over.
+    // one round of choices at a time, a miss swapping only the wrong answer
+    // picked, the answer only once it's over.
     const daily = {
       '/api/games/daily': {
         answer: { id: POOL[3].mal_id, title: POOL[3].title }, wrong: POOL.filter((_, i) => i !== 3).map((a) => ({ id: a.mal_id, title: a.title })),
@@ -87,21 +88,24 @@ export async function mockApi(page, { user = null } = {}) {
     if (daily[dailyPath]) {
       const d = daily[dailyPath];
       if (p.endsWith('/cover')) return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: decodeURIComponent(cover(4).split(',')[1]) });
-      const view = (guesses) => {
-        const won = guesses.at(-1) === String(d.answer.id);
-        const over = won || guesses.length >= 4;
-        const round = guesses.length;
-        const choices = [...d.wrong.slice(round * 3, round * 3 + 3), d.answer].map((c) => ({ id: String(c.id), title: c.title }));
+      const view = (picks) => {
+        const won = picks.at(-1) === String(d.answer.id);
+        const over = won || picks.length >= 4;
+        const round = picks.length;
+        let shown = d.wrong.slice(0, 3);
+        let next = 3;
+        for (const picked of picks) {
+          shown = shown.filter((w) => String(w.id) !== picked);
+          while (shown.length < 3) shown.push(d.wrong[next++]);
+        }
+        const choices = [...shown, d.answer].map((c) => ({ id: String(c.id), title: c.title }));
         return {
           date: today, puzzleNumber: d.puzzleNumber, cover: `${dailyPath}/cover?date=${today}`, synopsis: d.synopsis,
-          guesses: guesses.map((g) => (g === String(d.answer.id) ? 'correct' : 'wrong')), over,
+          guesses: picks.map((g) => (g === String(d.answer.id) ? 'correct' : 'wrong')), picks, over,
           ...(over ? { won, answer: d.answer } : { round: { no: round + 1, choices: round % 2 ? choices.reverse() : choices, clues: d.clues(round) } }),
         };
       };
-      if (p.endsWith('/guess')) {
-        const { round, choice } = req.postDataJSON();
-        return json(route, view([...Array(round).fill(''), choice]));
-      }
+      if (p.endsWith('/guess')) return json(route, view(req.postDataJSON().picks));
       return json(route, view([]));
     }
     if (p === '/api/users/tester') {

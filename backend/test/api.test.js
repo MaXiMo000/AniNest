@@ -1705,50 +1705,60 @@ test('daily challenge: the page gets clues and one round of choices, never which
 
   const csrf = { csrf: true };
   await anon.get('/api/health');
-  const miss = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 0, choice: wrongChoice(first) } });
+  const guess = (picks) => anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, picks } });
+  const wrongIds = (state) => state.round.choices.filter((c) => c.title.startsWith('Wrong')).map((c) => c.id);
+  const firstPick = wrongChoice(first);
+  const miss = await guess([firstPick]);
   assert.equal(miss.status, 200);
   assert.deepEqual(miss.json.guesses, ['wrong']);
+  assert.deepEqual(miss.json.picks, [firstPick]);
   assert.equal(miss.json.over, false);
   assert.equal(miss.json.answer, undefined);
   assert.equal(miss.json.round.no, 2);
-  assert.ok(miss.json.round.choices.every((c) => !first.round.choices.some((p) => p.title === c.title && c.title.startsWith('Wrong'))), 'fresh wrong answers each round');
+  // The wrong answers passed over stay, the one picked is replaced: the answer
+  // isn't the only title carried over from the round before.
+  const kept = wrongIds(miss.json).filter((id) => wrongIds(first).includes(id));
+  assert.deepEqual(kept.sort(), wrongIds(first).filter((id) => id !== firstPick).sort());
+  assert.equal(wrongIds(miss.json).length, 3);
+  assert.ok(!wrongIds(miss.json).includes(firstPick));
 
-  const third = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 2, choice: wrongChoice(miss.json) } });
-  assert.equal(third.status, 400, 'a choice from another round is refused');
-  const roundThree = (await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 1, choice: wrongChoice(miss.json) } })).json;
+  assert.equal((await guess([firstPick, firstPick])).status, 400, 'a choice that wasn\'t dealt is refused');
+  assert.equal((await guess(['9001', wrongIds(miss.json)[0]])).status, 400, 'a game that was already won can\'t go on');
+  const secondPick = wrongIds(miss.json)[0];
+  const roundThree = (await guess([firstPick, secondPick])).json;
   assert.deepEqual(roundThree.round.clues, ['★ 8.5 score'], 'the score clue comes in round three');
-  const hit = await anon.post('/api/games/daily/guess', { ...csrf, body: { date: today, round: 2, choice: rightChoice(roundThree, 'Answer Show') } });
+  const hit = await guess([firstPick, secondPick, rightChoice(roundThree, 'Answer Show')]);
   assert.equal(hit.json.over, true);
   assert.equal(hit.json.won, true);
   assert.deepEqual(hit.json.answer, { id: 9001, title: 'Answer Show' });
 
-  for (const body of [{ date: today, round: 0, choice: 'not-a-choice' }, { date: today, round: 4, choice: '9001' }, { date: 'nope', round: 0, choice: '9001' }, {}]) {
+  for (const body of [{ date: today, picks: ['not-a-choice'] }, { date: today, picks: ['a', 'b', 'c', 'd', 'e'] }, { date: today, picks: [] }, { date: 'nope', picks: ['9001'] }, {}]) {
     // eslint-disable-next-line no-await-in-loop
     assert.equal((await anon.post('/api/games/daily/guess', { ...csrf, body })).status, 400);
   }
   const old = new Date(Date.now() - 5 * 86_400_000).toISOString().slice(0, 10);
-  assert.equal((await anon.post('/api/games/daily/guess', { ...csrf, body: { date: old, round: 0, choice: '9001' } })).status, 400, 'old puzzles are closed');
+  assert.equal((await anon.post('/api/games/daily/guess', { ...csrf, body: { date: old, picks: ['9001'] } })).status, 400, 'old puzzles are closed');
   assert.equal((await anon.post('/api/games/daily/result', { ...csrf, body: { date: today, won: true, rounds: 1 } })).status, 404, 'a page can no longer report its own result');
 });
 
 test('daily challenge: a signed-in player\'s result is what the server saw', async () => {
   const today = await seedDailies();
   const { agent, user, id } = await registeredAgent();
-  const guess = (round, choice) => agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round, choice } });
+  const guess = (picks) => agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, picks } });
 
   const start = (await agent.get('/api/games/daily')).json;
-  const miss = (await guess(0, wrongChoice(start))).json;
+  const miss = (await guess([wrongChoice(start)])).json;
   assert.deepEqual(miss.guesses, ['wrong']);
-  const replay = (await guess(0, rightChoice(start, 'Answer Show'))).json;
+  const replay = (await guess([rightChoice(start, 'Answer Show')])).json;
   assert.deepEqual(replay.guesses, ['wrong'], 'a second guess for a round already played changes nothing');
 
   // Two tabs guessing at once: only one guess counts.
-  const [a, b] = await Promise.all([guess(1, wrongChoice(miss)), guess(1, rightChoice(miss, 'Answer Show'))]);
+  const [a, b] = await Promise.all([guess([...miss.picks, wrongChoice(miss)]), guess([...miss.picks, rightChoice(miss, 'Answer Show')])]);
   const after = (await agent.get('/api/games/daily')).json;
   assert.equal(after.guesses.length, 2);
   assert.ok([a.json.guesses.length, b.json.guesses.length].includes(2));
 
-  const finish = after.over ? after : (await guess(2, rightChoice(after, 'Answer Show'))).json;
+  const finish = after.over ? after : (await guess([...after.picks, rightChoice(after, 'Answer Show')])).json;
   assert.equal(finish.over, true);
   assert.equal(finish.won, true);
   const row = (await db.execute({ sql: 'SELECT won, rounds FROM daily_results WHERE user_id = ? AND date = ?', args: [id, today] })).rows[0];
@@ -1763,7 +1773,7 @@ test('daily challenge: a signed-in player\'s result is what the server saw', asy
   let state = (await loser.agent.get('/api/games/daily')).json;
   for (let round = 0; round < 4; round += 1) {
     // eslint-disable-next-line no-await-in-loop
-    state = (await loser.agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round, choice: wrongChoice(state) } })).json;
+    state = (await loser.agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, picks: [...state.picks, wrongChoice(state)] } })).json;
   }
   assert.equal(state.over, true);
   assert.equal(state.won, false);
@@ -2835,8 +2845,8 @@ test('my game stats require auth and report bests, plays and daily streaks', asy
   await playScore(agent, 'emoji-plot', 2);
   const today = await seedDailies();
   const start = (await agent.get('/api/games/daily')).json;
-  const miss = (await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round: 0, choice: wrongChoice(start) } })).json;
-  await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, round: 1, choice: rightChoice(miss, 'Answer Show') } });
+  const miss = (await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, picks: [wrongChoice(start)] } })).json;
+  await agent.post('/api/games/daily/guess', { csrf: true, body: { date: today, picks: [...miss.picks, rightChoice(miss, 'Answer Show')] } });
 
   const res = await agent.get('/api/games/me/stats');
   assert.equal(res.status, 200);
@@ -2879,9 +2889,9 @@ test('manga daily: judged on the server too, with its own clues and its own resu
   assert.equal(state.answer, undefined);
   assert.equal(state.cover, `/api/games/manga-daily/cover?date=${today}`);
   assert.deepEqual(state.round.clues, []);
-  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, round: 0, choice: wrongChoice(state) } })).json;
+  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, picks: [wrongChoice(state)] } })).json;
   assert.deepEqual(state.round.clues, ['Action', 'Drama'], 'tags from round two');
-  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, round: 1, choice: rightChoice(state, 'Answer Manga') } })).json;
+  state = (await agent.post('/api/games/manga-daily/guess', { csrf: true, body: { date: today, picks: [...state.picks, rightChoice(state, 'Answer Manga')] } })).json;
   assert.equal(state.won, true);
   const manga = (await db.execute({ sql: 'SELECT won, rounds FROM manga_daily_results WHERE user_id = ?', args: [id] })).rows[0];
   assert.deepEqual({ ...manga }, { won: 1, rounds: 2 });

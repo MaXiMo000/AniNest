@@ -25,8 +25,7 @@ function asyncRoute(fn) {
 const isoDay = (offsetDays) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 const guessSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  round: z.number().int().min(0).max(MAX_GUESSES - 1),
-  choice: z.string().min(1).max(64),
+  picks: z.array(z.string().min(1).max(64)).min(1).max(MAX_GUESSES),
 });
 
 for (const [path, game] of [['daily', 'anime'], ['manga-daily', 'manga']]) {

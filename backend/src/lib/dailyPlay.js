@@ -30,16 +30,26 @@ const GAMES = {
   },
 };
 
-// Round `round` (from 0): the answer and that round's three stored wrong
-// answers, in an order every player shares.
-function choicesFor(puzzle, round) {
-  const wrong = puzzle.distractors.slice(round * 3, round * 3 + 3);
-  const picks = wrong.length === 3 ? wrong : puzzle.distractors.slice(0, 3);
-  const [shuffled] = shuffleSeeded([...picks, puzzle.answer], hashString(`${puzzle.date}:${round}`));
+// The choices after `picks` (the wrong ids picked so far): the answer and
+// three wrong answers. A round keeps the wrong answers the player passed over
+// and replaces only the one they picked with the next stored one. Dealing
+// three fresh ones each round left the answer as the only title carried over,
+// which gave it away after one miss; now one miss leaves three candidates and
+// two leave two. Shuffled the same for everyone who picked the same way.
+function choicesFor(puzzle, picks) {
+  let shown = puzzle.distractors.slice(0, 3);
+  let next = 3;
+  for (const picked of picks) {
+    shown = shown.filter((d) => String(d.id) !== picked);
+    while (shown.length < 3 && next < puzzle.distractors.length) shown.push(puzzle.distractors[next++]);
+  }
+  const [shuffled] = shuffleSeeded([...shown, puzzle.answer], hashString(`${puzzle.date}:${picks.join(',')}`));
   return shuffled.map((c) => ({ id: String(c.id), title: c.title }));
 }
 
-// What the page may see after `guesses` (choice ids, oldest first).
+// What the page may see after `guesses` (choice ids, oldest first). The
+// player's own picks come back too, for a signed-out page to send with its
+// next guess.
 function view(game, puzzle, guesses) {
   const answerId = String(puzzle.answer.id);
   const won = guesses.at(-1) === answerId;
@@ -51,10 +61,11 @@ function view(game, puzzle, guesses) {
     cover: GAMES[game].cover(puzzle.date),
     synopsis: synopsisSnippet({ title: puzzle.answer.title, synopsis: puzzle.answer.synopsis }),
     guesses: guesses.map((id) => (id === answerId ? 'correct' : 'wrong')),
+    picks: guesses,
     over,
     ...(over
       ? { won, answer: { id: puzzle.answer.id, title: puzzle.answer.title } }
-      : { round: { no: round + 1, choices: choicesFor(puzzle, round), clues: GAMES[game].clues(puzzle.answer, round) } }),
+      : { round: { no: round + 1, choices: choicesFor(puzzle, guesses), clues: GAMES[game].clues(puzzle.answer, round) } }),
   };
 }
 
@@ -73,21 +84,29 @@ export async function dailyState(game, userId) {
   return view(game, puzzle, JSON.parse(await storedGuesses(game, puzzle.date, userId)));
 }
 
-// Judges `choice` for round `round` (from 0) of the puzzle for `date`. For a
-// signed-in player the stored guesses decide the round: a guess for any other
-// round (a double click, a second tab) changes nothing and gets the current
-// state back.
-export async function dailyGuess(game, { date, round, choice }, userId) {
+const isChoice = (puzzle, earlier, id) => choicesFor(puzzle, earlier).some((c) => c.id === id);
+
+// Judges the last of `picks` (every choice id picked on the puzzle for `date`,
+// oldest first). A signed-out page sends its earlier picks, and each is
+// checked against the round it was dealt in. For a signed-in player the
+// stored guesses are the earlier picks: a guess made from any other state (a
+// double click, a second tab) changes nothing and gets the current state back.
+export async function dailyGuess(game, { date, picks }, userId) {
   const puzzle = await GAMES[game].load(date);
+  const answerId = String(puzzle.answer.id);
+  const choice = picks.at(-1);
   if (!userId) {
-    if (!choicesFor(puzzle, round).some((c) => c.id === choice)) throw badRequest('That isn’t one of this round’s choices.');
-    return view(game, puzzle, [...Array(round).fill(''), choice]);
+    picks.forEach((id, i) => {
+      if (!isChoice(puzzle, picks.slice(0, i), id) || (i < picks.length - 1 && id === answerId)) throw badRequest('That isn’t one of this round’s choices.');
+    });
+    return view(game, puzzle, picks);
   }
 
   const raw = await storedGuesses(game, date, userId);
   const guesses = JSON.parse(raw);
-  if (view(game, puzzle, guesses).over || round !== guesses.length) return view(game, puzzle, guesses);
-  if (!choicesFor(puzzle, round).some((c) => c.id === choice)) throw badRequest('That isn’t one of this round’s choices.');
+  const current = view(game, puzzle, guesses);
+  if (current.over || picks.length !== guesses.length + 1 || picks.slice(0, -1).some((id, i) => id !== guesses[i])) return current;
+  if (!isChoice(puzzle, guesses, choice)) throw badRequest('That isn’t one of this round’s choices.');
   const next = [...guesses, choice];
   // Only from the state just read, so two requests can't both add a guess.
   const saved = await db.execute({
