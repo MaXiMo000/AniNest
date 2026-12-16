@@ -94,6 +94,9 @@ const load_games_guessTheAnime = () => import('./pages/games/guessTheAnime.js');
 const renderGuessTheAnime = page(load_games_guessTheAnime, 'renderGuessTheAnime');
 const load_games_quiz = () => import('./pages/games/quiz.js');
 const renderQuiz = page(load_games_quiz, 'renderQuiz');
+const load_legal = () => import('./pages/legal.js');
+const renderPrivacy = page(load_legal, 'renderPrivacy');
+const renderTerms = page(load_legal, 'renderTerms');
 const load_games_dailyChallenge = () => import('./pages/games/dailyChallenge.js');
 const renderDailyChallenge = page(load_games_dailyChallenge, 'renderDailyChallenge');
 const renderMangaDailyChallenge = page(load_games_dailyChallenge, 'renderMangaDailyChallenge');
@@ -228,6 +231,8 @@ route('/manga-favorites', ({ root }) => renderMangaFavorites(root));
 route('/anime/:id/submit-watch-link', ({ path, root }) => renderWatchSourceSubmit(root, path.id));
 route('/admin/watch-sources', ({ root }) => renderWatchSourcesAdmin(root));
 route('/admin/reviews', ({ root }) => renderReviewReportsAdmin(root));
+route('/privacy', ({ root }) => renderPrivacy(root));
+route('/terms', ({ root }) => renderTerms(root));
 
 notFound(() => {
   app.innerHTML = emptyHTML('This page wandered off into the filler dimension.', '🌀');

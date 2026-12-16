@@ -3032,3 +3032,14 @@ label.btn-pow { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .cold-start-bar { display: none; }
 }
+
+/* ---- Privacy policy and terms (pages/legal.js) ---- */
+.legal { max-width: 760px; margin: 0 auto; line-height: 1.65; font-weight: 500; }
+.legal h2 { font-family: var(--font-display); letter-spacing: 0.5px; font-size: 1.5rem; margin: 28px 0 8px; color: var(--text-yellow); }
+.legal ul { padding-left: 1.2em; }
+.legal li + li { margin-top: 8px; }
+.legal a { color: var(--text-blue); font-weight: 700; }
+.legal code { font-size: 0.9em; padding: 1px 5px; border-radius: 6px; background: var(--bg2); }
+.legal-updated { color: var(--muted); font-weight: 700; margin-top: -6px; }
+.auth-consent { display: block; margin: 4px 0 14px; }
+.auth-consent a { color: var(--text-blue); font-weight: 800; }

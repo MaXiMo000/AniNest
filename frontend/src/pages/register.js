@@ -49,6 +49,7 @@ export function renderRegister(root) {
           <input id="confirm" name="confirm" type="password" autocomplete="new-password" required />
         </div>
         ${TURNSTILE_SITE_KEY ? '<div class="turnstile-wrap"><div id="turnstile-widget"></div></div>' : ''}
+        <p class="form-hint auth-consent">By creating an account you agree to the <a href="#/terms">Terms of Use</a> and the <a href="#/privacy">Privacy Policy</a>.</p>
         <button type="submit" class="btn-pow btn-pow--pink" style="width:100%">CREATE ACCOUNT</button>
       </form>
       <p class="auth-switch">Already have an account? <a href="#/login">Log in</a></p>
