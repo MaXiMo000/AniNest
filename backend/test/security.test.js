@@ -534,3 +534,25 @@ test('web push: off without keys, then subscriptions get pushes and dead ones ar
     setPushSender(null);
   }
 });
+
+test('request logs never contain session cookies, CSRF tokens or bearer tokens', async () => {
+  const [{ default: express }, { default: pino }, { default: pinoHttp }, { REDACTED_HEADERS }] = await Promise.all([
+    import('express'), import('pino'), import('pino-http'), import('../src/lib/logger.js'),
+  ]);
+  const lines = [];
+  const app = express();
+  app.use(pinoHttp({ logger: pino({ redact: REDACTED_HEADERS }, { write: (line) => lines.push(line) }) }));
+  app.get('/x', (_req, res) => { res.cookie('aninest_session', 'SECRET-SET-COOKIE').set('x-csrf-token', 'SECRET-CSRF-OUT').json({}); });
+  const probe = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
+  try {
+    await fetch(`http://127.0.0.1:${probe.address().port}/x`, {
+      headers: { cookie: 'aninest_session=SECRET-COOKIE', authorization: 'Bearer SECRET-BEARER', 'x-csrf-token': 'SECRET-CSRF-IN', 'user-agent': 'probe' },
+    });
+    await new Promise((r) => { setTimeout(r, 50); });
+    const out = lines.join('');
+    assert.ok(out.includes('"method":"GET"') && out.includes('probe'), 'the request is still logged');
+    assert.deepEqual(out.match(/SECRET-[A-Z-]+/g), null);
+  } finally {
+    await new Promise((resolve) => { probe.close(resolve); });
+  }
+});
