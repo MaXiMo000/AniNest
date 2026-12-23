@@ -7,7 +7,7 @@ import { titlePages, titlesOf } from '../scripts/prebuilt-pages.mjs';
 const live = POOL[3];
 const POSTER = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/test.jpg';
 const MEDIA = {
-  idMal: live.mal_id, siteUrl: `https://anilist.co/anime/${live.mal_id}`, title: { romaji: 'Built Ahead Title', english: 'Built Ahead in English' },
+  idMal: live.mal_id, siteUrl: `https://anilist.co/anime/${live.mal_id}`, title: { romaji: 'Sakidori', english: 'Built Ahead Title' },
   coverImage: { extraLarge: POSTER }, averageScore: 81, format: 'TV', episodes: 12, status: 'FINISHED', genres: ['Comedy'],
   description: 'A synopsis from the build.', externalLinks: [{ site: 'Crunchyroll', url: 'https://www.crunchyroll.com/x', type: 'STREAMING' }],
 };
@@ -28,7 +28,7 @@ test('a title page built ahead of time shows at once, then hands over to the liv
   await page.goto(`/anime/${live.mal_id}`);
   await expect(page.locator('h1')).toHaveText('Built Ahead Title');
   expect(Date.now() - started).toBeLessThan(3000);
-  await expect(page).toHaveTitle('Built Ahead in English — AniNest');
+  await expect(page).toHaveTitle('Built Ahead Title — AniNest');
   await expect(page.locator('#server-status')).toBeVisible();
   await expect(page.locator('[data-live-note]')).toContainText('on their way');
 

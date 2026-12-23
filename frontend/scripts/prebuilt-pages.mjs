@@ -101,7 +101,8 @@ export function titlesOf(data) {
   const seen = new Map();
   for (const list of ['popular', 'top', 'airing', 'season']) {
     for (const m of data[list]?.media || []) {
-      const name = m.title?.romaji || m.title?.english;
+      // Named as the live page names it (backend/src/lib/anilist.js).
+      const name = m.title?.english || m.title?.romaji;
       const image = m.coverImage?.extraLarge || m.coverImage?.large;
       if (!m.idMal || seen.has(m.idMal) || !name || !isWebUrl(image)) continue;
       const format = FORMATS[m.format] || m.format || null;
@@ -111,8 +112,7 @@ export function titlesOf(data) {
         id: m.idMal,
         path: `/anime/${m.idMal}`,
         name,
-        english: m.title.english && m.title.english !== name ? m.title.english : null,
-        native: m.title.native || null,
+        otherNames: [m.title.romaji, m.title.native].filter((n) => n && n !== name),
         image,
         siteUrl: isWebUrl(m.siteUrl) ? m.siteUrl : null,
         movie: m.format === 'MOVIE',
@@ -138,14 +138,14 @@ export function titlesOf(data) {
 }
 
 // The same markup as the live page's top (src/pages/details.js), so the swap
-// keeps everything in place, with a note where the live parts will go.
-function titleBody(t) {
+// keeps everything in place, then where the details came from and when (a
+// page can outlive the facts it was built with), and a note for the live parts.
+function titleBody(t, asOf) {
   return html`<article data-prebuilt="${t.path}">
     <div class="detail-hero" style="background:linear-gradient(160deg, rgba(123,47,247,0.25), rgba(18,12,34,0.9)), var(--panel)">
       <img class="detail-poster" src="${t.image}" alt="${t.name}" fetchpriority="high" />
       <div class="detail-main">
         <h1 class="detail-title">${t.name}</h1>
-        ${t.english ? html`<p class="detail-title-en">${t.english}</p>` : ''}
         <div class="detail-badges">
           <span class="badge-score">${t.score ?? '—'}</span>
           ${t.pills.map((p) => html`<span class="stat-pill">${p}</span>`)}
@@ -160,7 +160,7 @@ function titleBody(t) {
       <p style="color:var(--muted);font-weight:600;margin:0">We link to official platforms only — no sketchy streams here, gotta support the studios!</p>
       <div class="watch-links">${t.streaming.map((s) => html`<a class="btn-pow btn-pow--blue" target="_blank" rel="noopener" href="${s.url}">▶ ${s.site}</a>`)}</div>
     </div>` : ''}
-    <p class="prebuilt-note" data-live-note role="status">⏳ Episodes, free official streams and reviews are on their way…</p>
+    <p class="prebuilt-note">Details from AniList as of ${asOf}. <span data-live-note role="status">⏳ Episodes, free official streams and reviews are on their way…</span></p>
   </article>`;
 }
 
@@ -169,7 +169,7 @@ function titleJsonLd(t, url) {
     '@context': 'https://schema.org',
     '@type': t.movie ? 'Movie' : 'TVSeries',
     name: t.name,
-    ...(t.english || t.native ? { alternateName: [t.english, t.native].filter(Boolean) } : {}),
+    ...(t.otherNames.length ? { alternateName: t.otherNames } : {}),
     url,
     image: t.image,
     ...(t.synopsis ? { description: clip(t.synopsis, 500) } : {}),
@@ -181,19 +181,20 @@ function titleJsonLd(t, url) {
   };
 }
 
-export function titlePages(shell, titles) {
+export function titlePages(shell, titles, now = new Date()) {
   const origin = siteOrigin(shell);
+  const asOf = now.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return titles.map((t) => {
     const facts = [t.score && `★ ${t.score}`, t.format, t.startDate?.slice(0, 4), t.episodes && `${t.episodes} episode${t.episodes === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
     return {
       path: t.path,
       html: withHead(shell, {
         path: t.path,
-        title: `${t.english || t.name} — AniNest`,
+        title: `${t.name} — AniNest`,
         description: clip(`${facts}${facts && t.synopsis ? '. ' : ''}${t.synopsis}`, 200),
-        image: { src: t.image, alt: `${t.english || t.name} poster`, poster: true },
+        image: { src: t.image, alt: `${t.name} poster`, poster: true },
         jsonLd: titleJsonLd(t, origin + t.path),
-        body: titleBody(t),
+        body: titleBody(t, asOf),
       }),
     };
   });

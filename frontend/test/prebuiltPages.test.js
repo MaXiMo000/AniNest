@@ -46,7 +46,7 @@ describe('titlesOf', () => {
     });
     expect(titles.map((t) => t.id)).toEqual([1, 2]);
     expect(titles[0]).toMatchObject({
-      path: '/anime/1', name: 'Romaji 1', english: 'English 1', score: '8.5', startDate: '2013-04-07', synopsis: 'A story with lines. (Source: Crunchyroll)',
+      path: '/anime/1', name: 'English 1', otherNames: ['Romaji 1', '進撃の巨人'], score: '8.5', startDate: '2013-04-07', synopsis: 'A story with lines. (Source: Crunchyroll)',
       pills: ['📺 TV · 1 episode', '📅 Spring 2013', '📡 Finished Airing', '⏱ 24 min per ep', '🎬 WIT STUDIO'],
     });
     // Licensed streaming services only, one link per site.
@@ -55,12 +55,12 @@ describe('titlesOf', () => {
 
   it('keeps what AniList leaves out out of the page', () => {
     const [t] = titlesOf({ popular: { media: [media(5, { title: { romaji: 'Same', english: 'Same' }, season: null, seasonYear: null, startDate: { year: 2020, month: null, day: null }, studios: null, episodes: null, averageScore: null })] } });
-    expect(t).toMatchObject({ english: null, score: null, startDate: '2020', pills: ['📺 TV', '📡 Finished Airing', '⏱ 24 min per ep'] });
+    expect(t).toMatchObject({ name: 'Same', otherNames: [], score: null, startDate: '2020', pills: ['📺 TV', '📡 Finished Airing', '⏱ 24 min per ep'] });
   });
 });
 
 describe('a title page', () => {
-  const [page] = titlePages(shell, titlesOf({ popular: { media: [media(16498)] } }));
+  const [page] = titlePages(shell, titlesOf({ popular: { media: [media(16498)] } }), new Date('2026-12-23T10:00:00Z'));
   const doc = parse(page.html);
 
   it('answers at the title’s address with its own head', () => {
@@ -83,7 +83,7 @@ describe('a title page', () => {
   it('describes the title for search engines', () => {
     const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
     expect(ld).toMatchObject({
-      '@type': 'TVSeries', name: 'Romaji 16498', alternateName: ['English 16498', '進撃の巨人'], url: `${SITE}/anime/16498`,
+      '@type': 'TVSeries', name: 'English 16498', alternateName: ['Romaji 16498', '進撃の巨人'], url: `${SITE}/anime/16498`,
       startDate: '2013-04-07', numberOfEpisodes: 1, genre: ['Action', 'Drama'], productionCompany: [{ '@type': 'Organization', name: 'WIT STUDIO' }],
       sameAs: ['https://anilist.co/anime/16498', 'https://myanimelist.net/anime/16498'],
     });
@@ -92,10 +92,10 @@ describe('a title page', () => {
 
   it('carries the page itself, marked for the app to take over', () => {
     const article = doc.querySelector('#app > article[data-prebuilt="/anime/16498"]');
-    expect(article.querySelector('h1').textContent).toBe('Romaji 16498');
-    expect(article.querySelector('.detail-title-en').textContent).toBe('English 16498');
+    expect(article.querySelector('h1').textContent).toBe('English 16498');
     expect(article.querySelector('.speech-bubble').textContent).toContain('A story with lines.');
     expect([...article.querySelectorAll('.watch-links a')].map((a) => a.textContent)).toEqual(['▶ Crunchyroll', '▶ YouTube']);
+    expect(article.querySelector('.prebuilt-note').textContent).toContain('Details from AniList as of Dec 23, 2026.');
     expect(article.querySelector('[data-live-note]').textContent).toContain('on their way');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
   });
@@ -109,11 +109,13 @@ describe('a title page', () => {
 
   it('turns hostile text from the data into text, never markup', () => {
     const [hostile] = titlePages(shell, titlesOf({ popular: { media: [media(7, {
-      title: { romaji: '</script><img src=x onerror=alert(1)>', english: '$& "quoted" $1' },
+      title: { romaji: '$& "quoted" $1', english: '</script><img src=x onerror=alert(1)>', native: '$& "quoted" $1' },
       genres: ['<b>bold</b>'],
     })] } }));
     const evil = parse(hostile.html);
-    expect(evil.title).toBe('$& "quoted" $1 — AniNest');
+    expect(evil.title).toBe('</script><img src=x onerror=alert(1)> — AniNest');
+    expect(evil.querySelector('meta[name="description"]').getAttribute('content')).toContain('★ 8.5');
+    expect(JSON.parse(evil.querySelector('script[type="application/ld+json"]').textContent).alternateName).toEqual(['$& "quoted" $1', '$& "quoted" $1']);
     expect(evil.querySelector('h1').textContent).toBe('</script><img src=x onerror=alert(1)>');
     expect(evil.querySelector('img[onerror], b')).toBeNull();
     expect(evil.querySelectorAll('script')).toHaveLength(parse(shell).querySelectorAll('script').length + 1);
