@@ -41,7 +41,8 @@ function json(route, body, status = 200) {
 }
 
 // `user`: null for a logged-out visitor, or { username } for a signed-in one.
-export async function mockApi(page, { user = null } = {}) {
+// `delayMs` holds every answer that long, like a server waking from sleep.
+export async function mockApi(page, { user = null, delayMs = 0 } = {}) {
   const today = new Date().toISOString().slice(0, 10);
   const hl = { field: 'score', at: 0, streak: 0, skips: 1 };
   const rounds = { game: null, input: 'choices', k: 0, streak: 0, lives: 3, skips: 3 };
@@ -49,7 +50,8 @@ export async function mockApi(page, { user = null } = {}) {
   // "won't load" state) instead of reaching the real AnimeThemes CDN, whose
   // speed and reachability vary between machines.
   await page.route('https://v.animethemes.moe/**', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }));
-  await page.route('http://localhost:8787/**', (route) => {
+  await page.route('http://localhost:8787/**', async (route) => {
+    if (delayMs) await new Promise((r) => { setTimeout(r, delayMs); });
     const req = route.request();
     if (req.method() === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': 'http://localhost:5199', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,x-csrf-token', 'access-control-allow-methods': 'GET,POST,PUT,DELETE' } });

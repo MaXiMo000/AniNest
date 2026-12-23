@@ -1,71 +1,78 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { whenServerAwake } from '../src/lib/coldStart.js';
+import { waitForServer, showServerWait, ServerStatus, resetServerStatus } from '../src/lib/coldStart.js';
 
 const failure = (status) => Object.assign(new Error('nope'), status ? { status } : {});
 const later = (ms, value) => new Promise((resolve) => { setTimeout(() => resolve(value), ms); });
 
-describe('whenServerAwake', () => {
-  let root;
+describe('waitForServer and the server status', () => {
+  let seen;
+  let off;
   beforeEach(() => {
     vi.useFakeTimers();
-    root = document.createElement('div');
-    root.innerHTML = 'loading';
+    resetServerStatus();
+    seen = [];
+    off = ServerStatus.subscribe(({ state }) => seen.push(state));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { off(); vi.useRealTimers(); });
 
-  it('a server that answers quickly never shows the wake-up screen', async () => {
-    const p = whenServerAwake(root, () => later(300, 'me'));
+  it('a quick answer goes straight to up', async () => {
+    const p = waitForServer(() => later(300, 'me'));
     await vi.advanceTimersByTimeAsync(300);
     expect(await p).toBe('me');
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(root.innerHTML).toBe('loading');
+    expect(seen).toEqual(['up']);
   });
 
-  it('a slow first answer shows the screen with a running count, then resolves', async () => {
-    const p = whenServerAwake(root, () => later(40_000, 'me'));
+  it('a slow answer is waking first, then up', async () => {
+    const p = waitForServer(() => later(20_000, 'me'));
     await vi.advanceTimersByTimeAsync(1500);
-    expect(root.querySelector('.cold-start h1').textContent).toBe('AniNest is waking up');
-    expect(root.querySelector('[role="status"]')).not.toBeNull();
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(root.querySelector('.cold-start-elapsed').textContent).toBe('0:11');
-    await vi.advanceTimersByTimeAsync(30_000);
+    expect(ServerStatus.get().state).toBe('waking');
+    await vi.advanceTimersByTimeAsync(18_500);
     expect(await p).toBe('me');
-    expect(vi.getTimerCount()).toBe(0);
+    expect(seen).toEqual(['waking', 'up']);
   });
 
   it('5xx answers while the server boots are retried until one succeeds', async () => {
-    const attempt = vi.fn()
-      .mockRejectedValueOnce(failure(502))
-      .mockRejectedValueOnce(failure(503))
-      .mockResolvedValueOnce('me');
-    const p = whenServerAwake(root, attempt);
+    const attempt = vi.fn().mockRejectedValueOnce(failure(502)).mockRejectedValueOnce(failure(503)).mockResolvedValueOnce('me');
+    const p = waitForServer(attempt);
     await vi.advanceTimersByTimeAsync(6000);
     expect(await p).toBe('me');
     expect(attempt).toHaveBeenCalledTimes(3);
-    expect(root.querySelector('.cold-start')).not.toBeNull();
   });
 
-  it('says so when waking takes longer than usual', async () => {
-    const p = whenServerAwake(root, () => later(90_000, 'me'));
-    await vi.advanceTimersByTimeAsync(80_000);
-    expect(root.querySelector('.cold-start-note').textContent).toMatch(/longer than usual/);
-    await vi.advanceTimersByTimeAsync(10_000);
-    await p;
-  });
-
-  it('a real answer (4xx) or a network error (offline) is passed on at once', async () => {
-    await expect(whenServerAwake(root, () => Promise.reject(failure(401)))).rejects.toMatchObject({ status: 401 });
-    await expect(whenServerAwake(root, () => Promise.reject(failure()))).rejects.toThrow('nope');
-    expect(root.innerHTML).toBe('loading');
+  it('a real answer (4xx) means up; a network error means unreachable', async () => {
+    await expect(waitForServer(() => Promise.reject(failure(401)))).rejects.toMatchObject({ status: 401 });
+    expect(ServerStatus.get().state).toBe('up');
+    resetServerStatus();
+    await expect(waitForServer(() => Promise.reject(failure()))).rejects.toThrow('nope');
+    expect(ServerStatus.get().state).toBe('unreachable');
   });
 
   it('gives up after two minutes of 5xx answers', async () => {
-    const attempt = vi.fn(() => Promise.reject(failure(503)));
-    const p = whenServerAwake(root, attempt);
+    const p = waitForServer(() => Promise.reject(failure(503)));
     const settled = expect(p).rejects.toMatchObject({ status: 503 });
     await vi.advanceTimersByTimeAsync(121_000);
     await settled;
-    expect(attempt.mock.calls.length).toBeGreaterThan(30);
+    expect(ServerStatus.get().state).toBe('unreachable');
+  });
+});
+
+describe('showServerWait', () => {
+  beforeEach(() => { vi.useFakeTimers(); resetServerStatus(); });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the placeholder, then the wake-up card with a clock once the server is waking', async () => {
+    const root = document.createElement('div');
+    const stop = showServerWait(root, '<p>loading</p>');
+    expect(root.innerHTML).toBe('<p>loading</p>');
+    const p = waitForServer(() => later(40_000, 'me'));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(root.querySelector('.cold-start h1').textContent).toBe('AniNest is waking up');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(root.querySelector('.cold-start-elapsed').textContent).toBe('0:11');
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(root.querySelector('.cold-start-note').textContent).toMatch(/longer than usual/);
+    await p;
+    stop();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

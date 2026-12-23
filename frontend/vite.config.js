@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { homeSnapshot } from './scripts/home-snapshot.mjs';
 
 export default defineConfig({
   // Absolute: pages live at real paths (/anime/123), where a relative asset
@@ -10,6 +11,7 @@ export default defineConfig({
     strictPort: false
   },
   plugins: [
+    homeSnapshot(),
     VitePWA({
       registerType: 'autoUpdate',
       // 'script' emits a same-origin <script src="/registerSW.js"> tag

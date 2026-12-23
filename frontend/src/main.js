@@ -8,7 +8,7 @@ import { html } from './lib/html.js';
 import { Favorites } from './lib/store.js';
 import { MangaFavorites } from './lib/mangaStore.js';
 import { Auth } from './lib/authStore.js';
-import { whenServerAwake } from './lib/coldStart.js';
+import { ServerStatus, waitForServer, showServerWait, elapsedLabel } from './lib/coldStart.js';
 import { Notifications } from './lib/notificationsApi.js';
 import { installGlobalErrorReporting } from './lib/errorReporter.js';
 import { wirePowSelects } from './lib/powSelect.js';
@@ -238,27 +238,49 @@ notFound(() => {
   app.innerHTML = emptyHTML('This page wandered off into the filler dimension.', '🌀');
 });
 
-async function boot() {
+// Pages that draw without waiting for the server: home from its saved copy
+// (it reacts to sign-in once that's known), the legal pages from code.
+const NO_WAIT = new Set(['/', '/privacy', '/terms']);
+
+function boot() {
   renderAuthArea();
   updateFavCount();
   // Several pages (account.js, login.js, register.js, ...) read
   // Auth.get().user synchronously on their very first render to decide
   // whether to redirect (e.g. bounce a logged-out visitor away from
-  // /account) - that's only correct once Auth.init() has actually
-  // resolved, so startRouter() can't fire until then. A sleeping server
-  // makes that first request slow, so it goes through whenServerAwake,
-  // which explains the wait instead of leaving a spinner up for a minute.
-  app.innerHTML = loadingHTML('LOADING');
-  await Auth.init((load) => whenServerAwake(app, load));
-  await Favorites.loadFromServer();
-  await MangaFavorites.loadFromServer();
-  renderAuthArea();
-  updateFavCount();
-  updateMangaFavCount();
-  Notifications.startPolling();
-  startRouter(app);
+  // /account), so they wait for Auth.init(); a sleeping server makes that
+  // slow, and they show a wait screen meanwhile.
+  let settled = false;
+  const ready = (async () => {
+    await Auth.init(waitForServer);
+    await Favorites.loadFromServer();
+    await MangaFavorites.loadFromServer();
+    renderAuthArea();
+    updateFavCount();
+    updateMangaFavCount();
+    Notifications.startPolling();
+  })().catch(() => {}).finally(() => { settled = true; });
+  startRouter(app, {
+    waitFor: (path, root) => {
+      if (settled || NO_WAIT.has(path)) return null;
+      const stop = showServerWait(root, loadingHTML('LOADING'));
+      return ready.finally(stop);
+    },
+  });
 }
 boot();
+
+// While the server wakes, the header says so on every page.
+const serverPill = document.getElementById('server-status');
+let serverPillTicker = null;
+ServerStatus.subscribe(({ state, since }) => {
+  clearInterval(serverPillTicker);
+  serverPill.hidden = state !== 'waking';
+  if (state !== 'waking') return;
+  const tick = () => { serverPill.querySelector('.server-pill-time').textContent = elapsedLabel(Date.now() - since); };
+  tick();
+  serverPillTicker = setInterval(tick, 1000);
+});
 
 // Header search box
 const searchForm = document.getElementById('search-form');
