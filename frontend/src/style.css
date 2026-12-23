@@ -1,5 +1,45 @@
 /* ===================== AniNest — Comic/Manga UI ===================== */
 
+/* Until Bangers and Baloo 2 arrive, system fonts stand in at their measured
+   width, ascent and descent, so text doesn't reflow and push the page around
+   when they load: Impact (heavy and condensed like Bangers, else Arial) and
+   Arial (regular up to weight 600, bold above). Measured in Chrome; where a
+   font is missing, the next one in the stack is used. */
+@font-face {
+  font-family: 'Baloo 2 Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 600;
+  size-adjust: 96.26%;
+  ascent-override: 112.2%;
+  descent-override: 54.02%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Baloo 2 Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 700 900;
+  size-adjust: 93.85%;
+  ascent-override: 115.09%;
+  descent-override: 55.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bangers Fallback';
+  src: local('Impact');
+  size-adjust: 89.5%;
+  ascent-override: 98.32%;
+  descent-override: 20.11%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bangers Arial Fallback';
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 80.45%;
+  ascent-override: 109.39%;
+  descent-override: 22.37%;
+  line-gap-override: 0%;
+}
+
 :root {
   --ink: #16101f;
   --bg: #120c22;
@@ -19,8 +59,8 @@
   --border-w: 3px;
   --shadow-off: 6px;
   --radius: 14px;
-  --font-display: 'Bangers', cursive;
-  --font-body: 'Baloo 2', 'Segoe UI', sans-serif;
+  --font-display: 'Bangers', 'Bangers Fallback', 'Bangers Arial Fallback', cursive;
+  --font-body: 'Baloo 2', 'Baloo 2 Fallback', 'Segoe UI', sans-serif;
   /* Accent colors used AS TEXT. Same as the accents in the dark theme; the
      light theme darkens them so text stays readable on paper. */
   --text-yellow: var(--yellow);
