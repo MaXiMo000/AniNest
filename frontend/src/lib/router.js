@@ -1,13 +1,16 @@
 // Path router on the History API: '/browse?q=naruto' -> { path: '/browse', params }.
 // Every page has a real URL that search engines can index; the static host
-// answers any path with index.html (render.yaml). Links to the old hash URLs
-// (#/anime/123, in emails, bookmarks and shared posts) still work: they are
-// rewritten to the path form in place, without a request, so a token in one
-// never reaches a server.
+// answers any path with index.html (render.yaml), except the pages the build
+// wrote ahead of time, at their addresses ending in a slash (pageAddress.js).
+// Links to the old hash URLs (#/anime/123, in emails, bookmarks and shared
+// posts) still work: they are rewritten to the path form in place, without a
+// request, so a token in one never reaches a server.
 //
 // Internal links are plain <a href="/..."> elements; a click on one is
 // handled here without a page load. Pages that hold timers or key handlers
 // listen for the 'routechange' event on window to clean up.
+
+import { addressOf } from './pageAddress.js';
 
 const routes = [];
 let notFoundHandler = () => {};
@@ -30,9 +33,11 @@ export function currentQuery() {
   return new URLSearchParams(window.location.search);
 }
 
-// Without a trailing slash: the host answers /anime/1/ like /anime/1.
+const withoutSlash = (pathname) => pathname.replace(/(.)\/+$/, '$1');
+
+// The page's path, without a trailing slash: /anime/1/ and /anime/1 are one page.
 export function currentPath() {
-  return (window.location.pathname || '/').replace(/(.)\/+$/, '$1');
+  return withoutSlash(window.location.pathname || '/');
 }
 
 // Drops the query from the address bar, for pages that read a one-time token
@@ -41,15 +46,16 @@ export function clearQuery() {
   window.history.replaceState(window.history.state, '', window.location.pathname);
 }
 
-// '/x', '#/x' (the old form) or a full same-origin URL -> '/x?query', or null
-// for anything that isn't a page of this app.
+// '/x', '#/x' (the old form) or a full same-origin URL -> the page's own
+// address and query ('/x?query', or '/x/?query' for a page built ahead of
+// time, see pageAddress.js), or null for anything that isn't a page of this app.
 export function appPath(href) {
   if (typeof href !== 'string' || !href) return null;
   const raw = href.startsWith('#/') ? href.slice(1) : href;
   let url;
   try { url = new URL(raw, window.location.origin); } catch { return null; }
   if (url.origin !== window.location.origin || url.pathname.startsWith('/api/')) return null;
-  return url.pathname + url.search;
+  return addressOf(withoutSlash(url.pathname)) + url.search;
 }
 
 // Each navigation renders into a fresh container inside the outlet. A page
@@ -71,7 +77,13 @@ async function dispatch({ restoreY = null } = {}) {
   // Pages that name themselves set document.title while rendering; the rest
   // would otherwise keep the previous page's title.
   document.title = DEFAULT_TITLE;
-  setCanonical(path + window.location.search);
+  // The address bar and search engines get the page's own address, even when
+  // the visit began at the other form (an old link without the slash).
+  const address = addressOf(path);
+  if (address !== window.location.pathname) {
+    window.history.replaceState(window.history.state, '', address + window.location.search + window.location.hash);
+  }
+  setCanonical(address + window.location.search);
 
   for (const r of routes) {
     const match = r.regex.exec(path);

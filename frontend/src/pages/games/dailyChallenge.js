@@ -3,6 +3,7 @@ import { Auth } from '../../lib/authStore.js';
 import { API_BASE } from '../../lib/http.js';
 import { escapeHtml, loadingHTML, errorHTML, wireRetry, showToast } from '../../lib/ui.js';
 import { dailyStats, localDailyResults } from '../../lib/dailyStats.js';
+import { addressOf } from '../../lib/pageAddress.js';
 import {
   sfx, confetti, lamentWrong, soundToggleHTML, wireSoundToggle, popText,
 } from '../../lib/gameFx.js';
@@ -69,7 +70,7 @@ function shareText(kind, puzzleNumber, attemptResults, won) {
   return [
     `AniNest ${kind.title} #${puzzleNumber} — ${scoreLabel}`,
     emojiGrid(attemptResults),
-    `${window.location.origin}${kind.path}`,
+    `${window.location.origin}${addressOf(kind.path)}`,
   ].join('\n');
 }
 

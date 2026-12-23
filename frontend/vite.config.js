@@ -51,9 +51,9 @@ export default defineConfig({
         globIgnores: ['*/**/index.html'],
         // Every page is answered with the app shell, but never the API (its
         // link-preview pages, calendar feed and data downloads are real pages
-        // and files of their own) nor a title, which may have a page built
-        // ahead of time that shows before the API answers.
-        navigateFallbackDenylist: [/^\/api\//, /^\/anime\/\d+$/],
+        // and files of their own) nor a title's address with a slash, where
+        // the host serves its page built ahead of time (src/lib/pageAddress.js).
+        navigateFallbackDenylist: [/^\/api\//, /^\/anime\/\d+\/$/],
         // The plain registerSW.js script (see injectRegister above) never
         // tells a waiting worker to take over, so without these a new deploy
         // only reached returning visitors after they closed every AniNest tab.

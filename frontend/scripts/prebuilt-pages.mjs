@@ -1,13 +1,15 @@
 // Pages built ahead of time: copies of the app's index.html, each with its
 // own head (title, description, canonical address, link-preview tags) and,
 // for a single title, the page itself. On Render a file wins over the
-// catch-all rewrite to the app, so /anime/<id> is answered with its page.
-// Search engines and link previews read it as it is; people see it at once,
-// and the app swaps in the live page when the server answers (src/main.js,
-// src/pages/details.js).
+// catch-all rewrite to the app, but a folder's index.html is found only at
+// an address ending in a slash, so each page is named by that address
+// (src/lib/pageAddress.js): /anime/<id>/. Search engines and link previews
+// read it as it is; people see it at once, and the app swaps in the live
+// page when the server answers (src/main.js, src/pages/details.js).
 
 import { html, raw } from '../src/lib/html.js';
 import { FORMATS, STATUSES, plainText } from './anilist-build.mjs';
+import { prebuiltAddress } from '../src/lib/pageAddress.js';
 
 // The pitch's three things to do (src/pages/home.js), each with its own preview.
 export const FEATURE_PAGES = [
@@ -62,7 +64,7 @@ function swap(text, pattern, markup) {
 
 function withHead(shell, { path, title, description, image = null, jsonLd = null, body = null }) {
   const origin = siteOrigin(shell);
-  const url = origin + path;
+  const url = origin + prebuiltAddress(path);
   let out = swap(shell, /<title>[^<]*<\/title>/, html`<title>${title}</title>`);
   out = swap(out, /<link rel="canonical" href="[^"]*"/, html`<link rel="canonical" href="${url}"`);
   const meta = (attr, key, value) => {
@@ -193,7 +195,7 @@ export function titlePages(shell, titles, now = new Date()) {
         title: `${t.name} — AniNest`,
         description: clip(`${facts}${facts && t.synopsis ? '. ' : ''}${t.synopsis}`, 200),
         image: { src: t.image, alt: `${t.name} poster`, poster: true },
-        jsonLd: titleJsonLd(t, origin + t.path),
+        jsonLd: titleJsonLd(t, origin + prebuiltAddress(t.path)),
         body: titleBody(t, asOf),
       }),
     };

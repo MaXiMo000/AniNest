@@ -63,12 +63,12 @@ describe('a title page', () => {
   const [page] = titlePages(shell, titlesOf({ popular: { media: [media(16498)] } }), new Date('2026-12-23T10:00:00Z'));
   const doc = parse(page.html);
 
-  it('answers at the title’s address with its own head', () => {
+  it('names itself by the address the host serves it at, with its own head', () => {
     expect(page.path).toBe('/anime/16498');
     expect(doc.title).toBe('English 16498 — AniNest');
-    expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(`${SITE}/anime/16498`);
+    expect(doc.querySelector('link[rel="canonical"]').getAttribute('href')).toBe(`${SITE}/anime/16498/`);
     expect(meta(doc, 'name', 'description')).toBe('★ 8.5 · TV · 2013 · 1 episode. A story with lines. (Source: Crunchyroll)');
-    expect(meta(doc, 'property', 'og:url')).toBe(`${SITE}/anime/16498`);
+    expect(meta(doc, 'property', 'og:url')).toBe(`${SITE}/anime/16498/`);
     expect(meta(doc, 'property', 'og:title')).toBe('English 16498 — AniNest');
     expect(meta(doc, 'property', 'og:image')).toBe('https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/16498.jpg');
     expect(meta(doc, 'name', 'twitter:image')).toBe(meta(doc, 'property', 'og:image'));
@@ -83,7 +83,7 @@ describe('a title page', () => {
   it('describes the title for search engines', () => {
     const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
     expect(ld).toMatchObject({
-      '@type': 'TVSeries', name: 'English 16498', alternateName: ['Romaji 16498', '進撃の巨人'], url: `${SITE}/anime/16498`,
+      '@type': 'TVSeries', name: 'English 16498', alternateName: ['Romaji 16498', '進撃の巨人'], url: `${SITE}/anime/16498/`,
       startDate: '2013-04-07', numberOfEpisodes: 1, genre: ['Action', 'Drama'], productionCompany: [{ '@type': 'Organization', name: 'WIT STUDIO' }],
       sameAs: ['https://anilist.co/anime/16498', 'https://myanimelist.net/anime/16498'],
     });
@@ -128,7 +128,7 @@ describe('feature pages', () => {
     const daily = FEATURE_PAGES.find((p) => p.path === '/games/daily');
     const doc = parse(featurePage(shell, daily).html);
     expect(doc.title).toBe('Today’s Anime Puzzle — AniNest');
-    expect(meta(doc, 'property', 'og:url')).toBe(`${SITE}/games/daily`);
+    expect(meta(doc, 'property', 'og:url')).toBe(`${SITE}/games/daily/`);
     expect(meta(doc, 'property', 'og:image')).toBe(`${SITE}/og-daily.jpg`);
     expect(meta(doc, 'property', 'og:image:width')).toBe('1200');
     expect(meta(doc, 'name', 'twitter:card')).toBe('summary_large_image');
@@ -143,12 +143,14 @@ describe('feature pages', () => {
 });
 
 describe('sitemap', () => {
-  it('lists the app’s pages and the built ones once each, on the site’s address', () => {
+  it('lists the app’s pages, and the built ones once each at their address with a slash', () => {
     expect(siteOrigin(shell)).toBe(SITE);
     const xml = sitemap(SITE, ['/games/daily', '/anime/16498']);
     expect(count(xml, `<loc>${SITE}/</loc>`)).toBe(1);
-    expect(count(xml, `<loc>${SITE}/games/daily</loc>`)).toBe(1);
-    expect(count(xml, `<loc>${SITE}/anime/16498</loc>`)).toBe(1);
+    expect(count(xml, `<loc>${SITE}/browse</loc>`)).toBe(1);
+    expect(count(xml, `<loc>${SITE}/games/daily/</loc>`)).toBe(1);
+    expect(count(xml, `<loc>${SITE}/games/daily</loc>`)).toBe(0);
+    expect(count(xml, `<loc>${SITE}/anime/16498/</loc>`)).toBe(1);
     expect(new DOMParser().parseFromString(xml, 'application/xml').querySelector('parsererror')).toBeNull();
   });
 });
