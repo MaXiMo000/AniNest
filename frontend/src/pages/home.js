@@ -59,7 +59,7 @@ function heroHTML({ anime, airingNow }) {
         <img class="hero-poster" src="${bg}" alt="" fetchpriority="high" />
         <div class="hero-info">
           <span class="hero-tag">${airingNow ? '🔥 AIRING NOW' : '✨ SPOTLIGHT'}</span>
-          <h1 class="hero-title">${escapeHtml(anime.title)}</h1>
+          <h2 class="hero-title">${escapeHtml(anime.title)}</h2>
           <div class="hero-meta">
             <span class="chip">★ ${score}</span>
             <span class="chip">${escapeHtml(anime.type || '')}</span>
@@ -74,6 +74,19 @@ function heroHTML({ anime, airingNow }) {
       </div>
     </section>`;
 }
+
+// What AniNest is for, in the first screen: the three things it does that
+// the big tracking sites don't, each one click away and without an account.
+const PITCH = `
+  <section class="home-pitch">
+    <h1 class="home-pitch-title"><em>Watch</em> free. <em>Play</em> daily. <em>Find</em> your next anime.</h1>
+    <p class="home-pitch-sub">Free episodes from official, licensed channels, a new anime puzzle every day, and a search that understands “cozy fantasy, under 13 episodes”. No account needed.</p>
+    <div class="home-pitch-actions">
+      <a class="btn-pow btn-pow--pink" href="/free">▶ FREE EPISODES</a>
+      <a class="btn-pow btn-pow--blue" href="/games/daily">🧩 TODAY’S PUZZLE</a>
+      <a class="btn-pow btn-pow--outline" href="/vibe">✨ SEARCH BY VIBE</a>
+    </div>
+  </section>`;
 
 // Always there, so filling it later moves nothing.
 function tickerHTML(airingToday, note) {
@@ -127,6 +140,7 @@ export async function renderHome(root) {
   const recentlyViewed = RecentlyViewed.list();
 
   root.innerHTML = `
+    ${PITCH}
     ${hero ? heroHTML(hero) : '<div id="home-hero"></div>'}
     <div class="ticker-bar" id="home-ticker">${tickerHTML([], 'Today’s schedule is on its way…')}</div>
     ${recentlyViewed.length ? `

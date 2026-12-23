@@ -66,3 +66,18 @@ test('never calls a finished show "airing"', async ({ page }) => {
   const heroTitle = await page.locator('.hero-title').textContent();
   if (tag.includes('AIRING')) expect(finished).not.toContain(heroTitle);
 });
+
+test('the first screen says what AniNest is for, with three things to do without an account', async ({ page }) => {
+  await mockApi(page, { delayMs: 5000 });
+  await withSavedCopy(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const pitch = page.locator('.home-pitch');
+  await expect(pitch.getByRole('heading', { level: 1 })).toHaveText('Watch free. Play daily. Find your next anime.');
+  for (const [name, href] of [[/FREE EPISODES/, '/free'], [/TODAY’S PUZZLE/, '/games/daily'], [/SEARCH BY VIBE/, '/vibe']]) {
+    const link = pitch.getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toBeInViewport();
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+});
