@@ -1,5 +1,45 @@
 /* ===================== AniNest — Comic/Manga UI ===================== */
 
+/* Until Bangers and Baloo 2 arrive, system fonts stand in at their measured
+   width, ascent and descent, so text doesn't reflow and push the page around
+   when they load: Impact (heavy and condensed like Bangers, else Arial) and
+   Arial (regular up to weight 600, bold above). Measured in Chrome; where a
+   font is missing, the next one in the stack is used. */
+@font-face {
+  font-family: 'Baloo 2 Fallback';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 100 600;
+  size-adjust: 96.26%;
+  ascent-override: 112.2%;
+  descent-override: 54.02%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Baloo 2 Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 700 900;
+  size-adjust: 93.85%;
+  ascent-override: 115.09%;
+  descent-override: 55.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bangers Fallback';
+  src: local('Impact');
+  size-adjust: 89.5%;
+  ascent-override: 98.32%;
+  descent-override: 20.11%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bangers Arial Fallback';
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 80.45%;
+  ascent-override: 109.39%;
+  descent-override: 22.37%;
+  line-gap-override: 0%;
+}
+
 :root {
   --ink: #16101f;
   --bg: #120c22;
@@ -19,8 +59,8 @@
   --border-w: 3px;
   --shadow-off: 6px;
   --radius: 14px;
-  --font-display: 'Bangers', cursive;
-  --font-body: 'Baloo 2', 'Segoe UI', sans-serif;
+  --font-display: 'Bangers', 'Bangers Fallback', 'Bangers Arial Fallback', cursive;
+  --font-body: 'Baloo 2', 'Baloo 2 Fallback', 'Segoe UI', sans-serif;
   /* Accent colors used AS TEXT. Same as the accents in the dark theme; the
      light theme darkens them so text stays readable on paper. */
   --text-yellow: var(--yellow);
@@ -3043,3 +3083,67 @@ label.btn-pow { cursor: pointer; }
 .legal-updated { color: var(--muted); font-weight: 700; margin-top: -6px; }
 .auth-consent { display: block; margin: 4px 0 14px; }
 .auth-consent a { color: var(--text-blue); font-weight: 800; }
+
+/* "Waking the server" (lib/coldStart.js ServerStatus): fixed in a corner, so
+   showing and hiding it moves nothing on the page. */
+.server-pill {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 60;
+  pointer-events: none; /* taps reach whatever it covers */
+  box-shadow: 3px 3px 0 var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.server-pill[hidden] { display: none; }
+.server-pill-time { font-variant-numeric: tabular-nums; }
+.ticker-note { color: var(--muted); font-weight: 700; }
+
+/* ---- Home: what AniNest is for (pages/home.js PITCH) ---- */
+.home-pitch { margin: 6px 0 28px; max-width: 900px; }
+.home-pitch-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.4vw, 3.8rem);
+  line-height: 1.02;
+  letter-spacing: 0.5px;
+  margin: 0 0 12px;
+  color: var(--text);
+  text-shadow: 3px 3px 0 var(--pink-deep);
+  text-wrap: balance;
+}
+.home-pitch-title em { font-style: normal; color: var(--text-yellow); }
+.home-pitch-sub { max-width: 660px; margin: 0 0 18px; color: var(--muted); font-weight: 700; font-size: 1.05rem; line-height: 1.5; }
+.home-pitch-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 640px) {
+  .home-pitch-sub { font-size: 1rem; }
+  .home-pitch-actions { gap: 10px; }
+  .home-pitch-actions .btn-pow { padding: 10px 13px; font-size: 0.95rem; }
+}
+
+/* Phones: the spotlight sits beside its poster instead of under a poster
+   the width of the screen, so the pitch and the spotlight share one screen. */
+@media (max-width: 640px) {
+  .hero { min-height: 0; }
+  .hero-content { padding: 18px; gap: 14px; align-items: flex-start; flex-wrap: nowrap; }
+  .hero-poster { width: 92px; }
+  .hero-info { min-width: 0; }
+  .hero-title { font-size: 1.75rem; }
+  .hero-synopsis { -webkit-line-clamp: 2; }
+  .hero-actions .btn-pow { padding: 10px 14px; font-size: 1rem; }
+}
+.ticker-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-theme="light"] .home-pitch-title { text-shadow: 3px 3px 0 var(--yellow); }
+:root[data-theme="light"] .home-pitch-title em { color: var(--pink-deep); }
+
+/* A title page built ahead of time (scripts/prebuilt-pages.mjs): what the live page will add. */
+.prebuilt-note { margin: 18px 0 0; color: var(--muted); font-weight: 700; }

@@ -3,8 +3,17 @@ import { showToast } from './ui.js';
 
 // Share links point at the backend's preview pages (/api/share/...), which
 // carry per-page og: tags for WhatsApp/Discord/X and then open the real
-// hash-routed page. See backend/src/routes/share.js.
+// page. See backend/src/routes/share.js. A title with a page built ahead of
+// time (scripts/prebuild.mjs lists them in index.html) is shared as that page
+// instead: it carries its own preview and opens at once, even while the
+// server sleeps.
+function hasPrebuiltPage(id) {
+  const list = document.getElementById('title-pages');
+  return Boolean(list) && JSON.parse(list.textContent).includes(Number(id));
+}
+
 export function shareUrl(kind, id, query = null) {
+  if (kind === 'anime' && !query && hasPrebuiltPage(id)) return `${window.location.origin}/anime/${Number(id)}`;
   const qs = query ? `?${new URLSearchParams(query)}` : '';
   return `${API_BASE}/api/share/${kind}/${encodeURIComponent(id)}${qs}`;
 }

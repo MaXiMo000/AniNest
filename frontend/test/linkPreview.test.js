@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { FEATURE_PAGES } from '../scripts/prebuilt-pages.mjs';
 
 // Link previews (WhatsApp, Discord, X...) showed a blank image because
 // index.html pointed og:image at a file that was never committed. The SPA
@@ -53,6 +54,19 @@ describe('link preview image', () => {
     expect(String(size.width)).toBe(meta('property', 'og:image:width'));
     expect(String(size.height)).toBe(meta('property', 'og:image:height'));
     // WhatsApp drops preview images much over ~300 KB.
+    expect(buf.length).toBeLessThan(300 * 1024);
+  });
+});
+
+// Pages built with their own picture (scripts/prebuilt-pages.mjs) keep
+// index.html's size and type tags, so the picture must match them.
+describe('feature page preview pictures', () => {
+  it.each(FEATURE_PAGES.filter((p) => p.image).map((p) => [p.path, p.image.src]))('%s: %s ships from public/ at the declared size', (_path, src) => {
+    const buf = readFileSync(`${root}public${src}`);
+    const size = imageSize(buf);
+    expect(size?.type).toBe(meta('property', 'og:image:type'));
+    expect(String(size.width)).toBe(meta('property', 'og:image:width'));
+    expect(String(size.height)).toBe(meta('property', 'og:image:height'));
     expect(buf.length).toBeLessThan(300 * 1024);
   });
 });

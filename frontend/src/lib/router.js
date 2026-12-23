@@ -11,7 +11,9 @@
 
 const routes = [];
 let notFoundHandler = () => {};
-const DEFAULT_TITLE = document.title;
+// index.html's <title>, for pages that don't name themselves. Not read from
+// the document: a page built ahead of time starts with its own title.
+const DEFAULT_TITLE = 'AniNest — Your Anime & Manga Home Base';
 
 export function route(pattern, handler) {
   // pattern like '/anime/:id'
@@ -28,8 +30,9 @@ export function currentQuery() {
   return new URLSearchParams(window.location.search);
 }
 
+// Without a trailing slash: the host answers /anime/1/ like /anime/1.
 export function currentPath() {
-  return window.location.pathname || '/';
+  return (window.location.pathname || '/').replace(/(.)\/+$/, '$1');
 }
 
 // Drops the query from the address bar, for pages that read a one-time token
@@ -53,6 +56,9 @@ export function appPath(href) {
 // still loading when the user moves on then finishes into a detached
 // element instead of overwriting the page they moved to.
 let outlet = null;
+// Asked before each page draws: a promise to wait for first (showing what it
+// likes in the page's container meanwhile), or null to draw at once.
+let waitFor = () => null;
 
 async function dispatch({ restoreY = null } = {}) {
   const path = currentPath();
@@ -78,6 +84,11 @@ async function dispatch({ restoreY = null } = {}) {
       if (Object.values(namedParams).some((v) => /^(undefined|null|nan)$/i.test(v.trim()))) break;
       const root = document.createElement('div');
       outlet.replaceChildren(root);
+      const gate = waitFor(path, root);
+      if (gate) {
+        await gate;
+        if (!root.isConnected) return; // the visitor moved on meanwhile
+      }
       await r.handler({ params, path: namedParams, root });
       // Wait a frame so the just-rendered page has its real layout height
       // before scrolling into it (images still load later, but a rough
@@ -151,8 +162,9 @@ function upgradeOldAddress() {
   return Boolean(path);
 }
 
-export function startRouter(el) {
+export function startRouter(el, options = {}) {
   outlet = el;
+  if (options.waitFor) ({ waitFor } = options);
   if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   upgradeOldAddress();
   document.addEventListener('click', onLinkClick);

@@ -21,6 +21,7 @@ export const POOL = Array.from({ length: 60 }, (_, k) => {
     episodes: 1 + ((i * 7) % 60),
     score: Math.round((6 + (i % 35) / 10) * 10) / 10,
     members: 10000 * i,
+    status: i % 3 ? 'Finished Airing' : 'Currently Airing',
     year: 1990 + (i % 35),
     synopsis: `This is the synopsis for mystery show number ${i}. A long enough description so the game accepts it as a real clue for players.`,
     genres: [{ mal_id: (i % 16) + 1, name: GENRES[i % GENRES.length] }, { mal_id: ((i + 3) % 16) + 1, name: GENRES[(i + 3) % GENRES.length] }],
@@ -40,7 +41,8 @@ function json(route, body, status = 200) {
 }
 
 // `user`: null for a logged-out visitor, or { username } for a signed-in one.
-export async function mockApi(page, { user = null } = {}) {
+// `delayMs` holds every answer that long, like a server waking from sleep.
+export async function mockApi(page, { user = null, delayMs = 0 } = {}) {
   const today = new Date().toISOString().slice(0, 10);
   const hl = { field: 'score', at: 0, streak: 0, skips: 1 };
   const rounds = { game: null, input: 'choices', k: 0, streak: 0, lives: 3, skips: 3 };
@@ -48,7 +50,8 @@ export async function mockApi(page, { user = null } = {}) {
   // "won't load" state) instead of reaching the real AnimeThemes CDN, whose
   // speed and reachability vary between machines.
   await page.route('https://v.animethemes.moe/**', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'not found' }));
-  await page.route('http://localhost:8787/**', (route) => {
+  await page.route('http://localhost:8787/**', async (route) => {
+    if (delayMs) await new Promise((r) => { setTimeout(r, delayMs); });
     const req = route.request();
     if (req.method() === 'OPTIONS') {
       return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': 'http://localhost:5199', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': 'content-type,x-csrf-token', 'access-control-allow-methods': 'GET,POST,PUT,DELETE' } });
@@ -65,6 +68,12 @@ export async function mockApi(page, { user = null } = {}) {
       const page = Number(url.searchParams.get('page') || 1);
       return json(route, { data: page === 1 ? POOL : [] });
     }
+    const full = /^\/api\/anime\/(\d+)\/full$/.exec(p);
+    if (full) {
+      const anime = POOL.find((a) => a.mal_id === Number(full[1]));
+      return anime ? json(route, { data: anime }) : json(route, { error: 'Not found.' }, 404);
+    }
+    if (/^\/api\/reviews\/\d+$/.test(p)) return json(route, { reviews: [], average: null, count: 0, myReview: null });
     if (/^\/api\/anime\/\d+\/themes$/.test(p)) {
       return json(route, { data: [{ slug: 'OP1', type: 'OP', title: 'Test Song', videoUrl: 'https://v.animethemes.moe/test.webm' }] });
     }

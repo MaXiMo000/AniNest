@@ -15,7 +15,7 @@ export const Auth = {
     return () => listeners.delete(fn);
   },
   // `waitForServer` wraps the request; boot passes lib/coldStart.js's
-  // whenServerAwake so a sleeping server is waited for, not taken as signed out.
+  // waitForServer so a sleeping server is waited for, not taken as signed out.
   async init(waitForServer = (load) => load()) {
     try {
       const { user } = await waitForServer(() => apiGet('/api/auth/me'));
