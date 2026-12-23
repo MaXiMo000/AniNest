@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { homeSnapshot } from './scripts/home-snapshot.mjs';
+import { prebuild } from './scripts/prebuild.mjs';
 
 export default defineConfig({
   // Absolute: pages live at real paths (/anime/123), where a relative asset
@@ -11,7 +11,7 @@ export default defineConfig({
     strictPort: false
   },
   plugins: [
-    homeSnapshot(),
+    prebuild(),
     VitePWA({
       registerType: 'autoUpdate',
       // 'script' emits a same-origin <script src="/registerSW.js"> tag
@@ -46,10 +46,14 @@ export default defineConfig({
       // that looks live would be misleading.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg}'],
-        // Every page is answered with the app shell, but never the API: its
+        // Pages built ahead of time (scripts/prebuild.mjs) are fetched when
+        // opened, not all downloaded up front with the app.
+        globIgnores: ['*/**/index.html'],
+        // Every page is answered with the app shell, but never the API (its
         // link-preview pages, calendar feed and data downloads are real pages
-        // and files of their own.
-        navigateFallbackDenylist: [/^\/api\//],
+        // and files of their own) nor a title, which may have a page built
+        // ahead of time that shows before the API answers.
+        navigateFallbackDenylist: [/^\/api\//, /^\/anime\/\d+$/],
         // The plain registerSW.js script (see injectRegister above) never
         // tells a waiting worker to take over, so without these a new deploy
         // only reached returning visitors after they closed every AniNest tab.

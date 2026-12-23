@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { appPath, route, startRouter, navigate, clearQuery } from '../src/lib/router.js';
 
 // One router for the whole file: startRouter wires window-level listeners once.
@@ -57,6 +59,18 @@ describe('router', () => {
       a.dispatchEvent(click);
       expect(click.defaultPrevented).toBe(false);
     }
+  });
+
+  it('reads /anime/3/ as /anime/3, since the host answers both', () => {
+    navigate('/anime/3/');
+    expect(seen.at(-1)).toBe('anime 3 ');
+  });
+
+  it("gives pages that don't name themselves index.html's title, not the title of the page the visit began on", () => {
+    const appTitle = /<title>([^<]*)<\/title>/.exec(readFileSync(resolve(__dirname, '../index.html'), 'utf8'))[1].replace(/&amp;/g, '&');
+    document.title = 'Attack on Titan — AniNest';
+    navigate('/browse');
+    expect(document.title).toBe(appTitle);
   });
 
   it('navigate() goes to app paths; clearQuery() drops a token from the address', () => {

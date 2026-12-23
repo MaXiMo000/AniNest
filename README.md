@@ -92,7 +92,7 @@ Also: installable as a PWA, works on phones, and the site stays up when an upstr
 ```
 AniNest/
   frontend/            Vite SPA (src/main.js, src/lib, src/pages)
-    scripts/           build-time helpers (the home page's saved copy)
+    scripts/           build-time pages: the home page's saved copy, title and feature pages, the sitemap
     test/              unit tests (Vitest)
     e2e/               browser smoke tests (Playwright) against a mocked API
   backend/             Express API (src/app.js, src/server.js, src/lib, src/routes, src/middleware)
@@ -164,6 +164,11 @@ The browser only talks to AniNest's own API, and only the backend calls third-pa
   (one AniList request), and the browser keeps a newer one after each visit. Home draws from it at once, says "waking the
   server" in a corner while the API starts, and swaps in live lists in place when they arrive. Pages that need sign-in
   state wait for the server as before.
+- **Title pages for search and sharing**: the same build request writes a page for each of about 80 popular, top-rated,
+  airing and in-season titles (`/anime/<id>`, with structured data, a poster preview and official streaming links),
+  pages with their own previews for the daily puzzle, free episodes and vibe search, and the sitemap. The static host
+  serves these files before its catch-all rewrite to the app, so they open at once and link previews work while the
+  server sleeps; the live page replaces a title page in place once the API answers, and the share button links to it.
 - **Background jobs that survive sleep**: the free plan stops the server after 15 idle minutes, so a scheduled GitHub Action
   calls `POST /api/jobs/run` every three hours to wake it and run whatever is due (chapter checks, the weekly digest,
   reminders, link checks, cache warm-up). A table of last runs keeps the two triggers from overlapping.

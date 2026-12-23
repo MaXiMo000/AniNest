@@ -68,6 +68,12 @@ export async function mockApi(page, { user = null, delayMs = 0 } = {}) {
       const page = Number(url.searchParams.get('page') || 1);
       return json(route, { data: page === 1 ? POOL : [] });
     }
+    const full = /^\/api\/anime\/(\d+)\/full$/.exec(p);
+    if (full) {
+      const anime = POOL.find((a) => a.mal_id === Number(full[1]));
+      return anime ? json(route, { data: anime }) : json(route, { error: 'Not found.' }, 404);
+    }
+    if (/^\/api\/reviews\/\d+$/.test(p)) return json(route, { reviews: [], average: null, count: 0, myReview: null });
     if (/^\/api\/anime\/\d+\/themes$/.test(p)) {
       return json(route, { data: [{ slug: 'OP1', type: 'OP', title: 'Test Song', videoUrl: 'https://v.animethemes.moe/test.webm' }] });
     }

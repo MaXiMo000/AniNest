@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { savedHome, saveHome, toCard, isAiring } from '../src/lib/homeCopy.js';
 import { seasonKey } from '../src/lib/season.js';
-import { buildCopy, injectCopy } from '../scripts/home-snapshot.mjs';
+import { buildCopy } from '../scripts/home-snapshot.mjs';
+import { jsonScript } from '../scripts/prebuild.mjs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const media = (idMal, status = 'RELEASING', extra = {}) => ({
@@ -12,8 +13,7 @@ const media = (idMal, status = 'RELEASING', extra = {}) => ({
 function pageWithCopy(copy) {
   document.head.innerHTML = '';
   if (!copy) return;
-  const html = injectCopy('<head></head>', copy);
-  document.head.innerHTML = html.slice('<head>'.length, -'</head>'.length);
+  document.head.innerHTML = jsonScript('home-snapshot', copy);
 }
 
 describe('the build-time copy', () => {
@@ -31,7 +31,7 @@ describe('the build-time copy', () => {
   });
 
   it('can never close its own script tag', () => {
-    const html = injectCopy('<head></head>', { savedAt: 'x', top: [{ title: '</script><script>alert(1)</script>' }] });
+    const html = jsonScript('home-snapshot', { savedAt: 'x', top: [{ title: '</script><script>alert(1)</script>' }] });
     expect(html.match(/<\/script>/g)).toHaveLength(1);
   });
 });

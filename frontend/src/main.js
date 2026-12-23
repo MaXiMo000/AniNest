@@ -260,9 +260,21 @@ function boot() {
     updateMangaFavCount();
     Notifications.startPolling();
   })().catch(() => {}).finally(() => { settled = true; });
+  // A page built ahead of time for this address (scripts/prebuilt-pages.mjs)
+  // stays on screen, title and all, while the server wakes, until the live
+  // page replaces it.
+  let prebuilt = app.querySelector('[data-prebuilt]');
+  const prebuiltTitle = document.title;
   startRouter(app, {
     waitFor: (path, root) => {
+      const shown = prebuilt?.dataset.prebuilt === path ? prebuilt : null;
+      prebuilt = null; // only the first page drawn can be the one the host sent
+      if (shown) {
+        root.append(shown);
+        document.title = prebuiltTitle;
+      }
       if (settled || NO_WAIT.has(path)) return null;
+      if (shown) return ready;
       const stop = showServerWait(root, loadingHTML('LOADING'));
       return ready.finally(stop);
     },
@@ -270,7 +282,7 @@ function boot() {
 }
 boot();
 
-// While the server wakes, the header says so on every page.
+// While the server wakes, a badge in the corner says so on every page.
 const serverPill = document.getElementById('server-status');
 let serverPillTicker = null;
 ServerStatus.subscribe(({ state, since }) => {

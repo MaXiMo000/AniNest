@@ -276,7 +276,10 @@ async function loadFranchise(root, id, retried = false) {
 const animeReviews = createReviewsUi(Reviews);
 
 export async function renderDetails(root, id) {
-  root.innerHTML = skeletonDetail('Loading anime');
+  // A page built ahead of time (scripts/prebuilt-pages.mjs) stays up until
+  // the live page is ready, and stays if the live page can't be loaded.
+  const prebuilt = root.querySelector('[data-prebuilt]');
+  if (!prebuilt) root.innerHTML = skeletonDetail('Loading anime');
   try {
     const [{ data: a }, recRes, reviewsData, charRes, watchSourcesRes] = await Promise.all([
       Api.fullById(id),
@@ -441,6 +444,12 @@ export async function renderDetails(root, id) {
     animeReviews.wire(root, a.mal_id);
   } catch (err) {
     console.error(err);
+    if (prebuilt?.isConnected) {
+      const note = prebuilt.querySelector('[data-live-note]');
+      note.innerHTML = 'Couldn’t load episodes, free streams and reviews just now. <button class="btn-pow btn-pow--sm" id="retry-btn">🔄 RETRY</button>';
+      wireRetry(root, () => { note.textContent = '⏳ Trying again…'; renderDetails(root, id); });
+      return;
+    }
     root.innerHTML = errorHTML('Couldn’t load this anime — it might not exist, or the API is rate-limited. Try again shortly!');
     wireRetry(root, () => renderDetails(root, id));
   }

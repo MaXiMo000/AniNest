@@ -3104,3 +3104,6 @@ label.btn-pow { cursor: pointer; }
 .ticker-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root[data-theme="light"] .home-pitch-title { text-shadow: 3px 3px 0 var(--yellow); }
 :root[data-theme="light"] .home-pitch-title em { color: var(--pink-deep); }
+
+/* A title page built ahead of time (scripts/prebuilt-pages.mjs): what the live page will add. */
+.prebuilt-note { margin: 18px 0 0; color: var(--muted); font-weight: 700; }

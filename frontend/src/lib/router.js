@@ -11,7 +11,9 @@
 
 const routes = [];
 let notFoundHandler = () => {};
-const DEFAULT_TITLE = document.title;
+// index.html's <title>, for pages that don't name themselves. Not read from
+// the document: a page built ahead of time starts with its own title.
+const DEFAULT_TITLE = 'AniNest — Your Anime & Manga Home Base';
 
 export function route(pattern, handler) {
   // pattern like '/anime/:id'
@@ -28,8 +30,9 @@ export function currentQuery() {
   return new URLSearchParams(window.location.search);
 }
 
+// Without a trailing slash: the host answers /anime/1/ like /anime/1.
 export function currentPath() {
-  return window.location.pathname || '/';
+  return (window.location.pathname || '/').replace(/(.)\/+$/, '$1');
 }
 
 // Drops the query from the address bar, for pages that read a one-time token
