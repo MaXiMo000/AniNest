@@ -21,6 +21,7 @@ export const POOL = Array.from({ length: 60 }, (_, k) => {
     episodes: 1 + ((i * 7) % 60),
     score: Math.round((6 + (i % 35) / 10) * 10) / 10,
     members: 10000 * i,
+    status: i % 3 ? 'Finished Airing' : 'Currently Airing',
     year: 1990 + (i % 35),
     synopsis: `This is the synopsis for mystery show number ${i}. A long enough description so the game accepts it as a real clue for players.`,
     genres: [{ mal_id: (i % 16) + 1, name: GENRES[i % GENRES.length] }, { mal_id: ((i + 3) % 16) + 1, name: GENRES[(i + 3) % GENRES.length] }],

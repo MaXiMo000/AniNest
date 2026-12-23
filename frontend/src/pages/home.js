@@ -14,7 +14,17 @@ const FEATURED_GENRES = [
   { id: 25, name: 'Shoujo' }, { id: 36, name: 'Slice of Life' }, { id: 30, name: 'Sports' },
 ];
 
-function heroHTML(anime, isAiring) {
+// Labels say only what the data says: "Airing now" needs the title's own
+// status, not the list it came from (a fallback list can be anything).
+const isAiring = (anime) => anime?.status === 'Currently Airing';
+const episodesLabel = (n) => (n ? `${n} episode${n === 1 ? '' : 's'}` : 'Ongoing');
+// The synopsis without its trailing "(Source: ...)" note, cut at a word.
+function blurb(text, max = 260) {
+  const clean = String(text || '').replace(/\s*[([]\s*(Source|Written by)[^)\]]*[)\]]?\s*$/i, '').trim();
+  return clean.length > max ? `${clean.slice(0, max).replace(/\s+\S*$/, '')}…` : clean;
+}
+
+function heroHTML(anime) {
   const bg = escapeHtml(imageOf(anime));
   const id = Number(anime.mal_id) || 0;
   const score = anime.score ? anime.score.toFixed(1) : '—';
@@ -26,14 +36,14 @@ function heroHTML(anime, isAiring) {
       <div class="hero-content">
         <img class="hero-poster" src="${bg}" alt="" fetchpriority="high" />
         <div class="hero-info">
-          <span class="hero-tag">${isAiring ? '🔥 AIRING NOW' : '✨ SPOTLIGHT'}</span>
+          <span class="hero-tag">${isAiring(anime) ? '🔥 AIRING NOW' : '✨ SPOTLIGHT'}</span>
           <h1 class="hero-title">${escapeHtml(anime.title)}</h1>
           <div class="hero-meta">
             <span class="chip">★ ${score}</span>
             <span class="chip">${escapeHtml(anime.type || '')}</span>
-            <span class="chip">${anime.episodes ? anime.episodes + ' episodes' : 'Ongoing'}</span>
+            <span class="chip">${episodesLabel(anime.episodes)}</span>
           </div>
-          <p class="hero-synopsis">${escapeHtml((anime.synopsis || 'No synopsis yet — mysterious, like a good plot twist.').slice(0, 260))}</p>
+          <p class="hero-synopsis">${escapeHtml(blurb(anime.synopsis) || 'No synopsis yet — mysterious, like a good plot twist.')}</p>
           <div class="hero-actions">
             <button class="btn-pow btn-pow--pink" data-open="${id}">▶ VIEW DETAILS</button>
             <button class="btn-pow btn-pow--outline" id="lucky-btn">🎲 FEELING LUCKY</button>
@@ -76,7 +86,8 @@ export async function renderHome(root) {
     Api.schedule(todayName()),
   ]);
 
-  const airing = airingRes.status === 'fulfilled' ? airingRes.value.data : null;
+  const onAir = airingRes.status === 'fulfilled' ? (airingRes.value.data || []).filter(isAiring) : [];
+  const airing = onAir.length ? onAir : null;
   const seasonNow = seasonRes.status === 'fulfilled' ? seasonRes.value.data : null;
   const topAnime = topRes.status === 'fulfilled' ? topRes.value.data : null;
   const airingToday = scheduleRes.status === 'fulfilled' ? (scheduleRes.value.data || []) : [];
@@ -93,7 +104,7 @@ export async function renderHome(root) {
   const { user } = Auth.get();
 
   root.innerHTML = `
-    ${heroPick ? heroHTML(heroPick, heroSource === airing) : ''}
+    ${heroPick ? heroHTML(heroPick) : ''}
 
     ${tickerHTML(airingToday)}
 
@@ -119,8 +130,8 @@ export async function renderHome(root) {
 
     <section class="section">
       <div class="section-head">
-        <h2 class="section-title">🔥 Trending Now</h2>
-        <span class="section-sub">Top airing series this week</span>
+        <h2 class="section-title">📺 Airing Now</h2>
+        <span class="section-sub">The best-rated shows on air right now</span>
       </div>
       ${airing ? cardRail(airing.slice(0, 14)) : sectionFallback()}
     </section>

@@ -172,15 +172,27 @@ function currentSeason() {
   return { season, year };
 }
 
-export async function anilistTopAnime(page = 1) {
+// The /top filters, meaning what Jikan's do: on air now, best rated first
+// (and popular enough for the score to mean something); not yet aired, most
+// anticipated first; all time by popularity or by favourites. No filter is
+// all-time best rated.
+const TOP_FILTERS = {
+  airing: { sort: 'SCORE_DESC', status: 'RELEASING', minPopularity: 10000 },
+  upcoming: { sort: 'POPULARITY_DESC', status: 'NOT_YET_RELEASED' },
+  bypopularity: { sort: 'POPULARITY_DESC' },
+  favorite: { sort: 'FAVOURITES_DESC' },
+};
+
+export async function anilistTopAnime(page = 1, filter) {
+  const { sort, status, minPopularity } = TOP_FILTERS[filter] || { sort: 'SCORE_DESC' };
   const data = await gql(`
-    query($page: Int) {
+    query($page: Int, $sort: [MediaSort], $status: MediaStatus, $minPopularity: Int) {
       Page(page: $page, perPage: 20) {
         pageInfo { hasNextPage }
-        media(type: ANIME, sort: SCORE_DESC, isAdult: false) { ${MEDIA_FIELDS} }
+        media(type: ANIME, sort: $sort, status: $status, popularity_greater: $minPopularity, isAdult: false) { ${MEDIA_FIELDS} }
       }
     }
-  `, { page });
+  `, { page, sort: [sort], status, minPopularity });
   return {
     data: data.Page.media.map(normalizeAniListMedia).filter(Boolean),
     pagination: { has_next_page: data.Page.pageInfo.hasNextPage },

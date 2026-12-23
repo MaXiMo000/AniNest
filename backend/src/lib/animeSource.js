@@ -54,9 +54,9 @@ async function withFallback(key, ttl, primaryName, primary, fallbackName, fallba
 
 export function topAnime(page = 1, filter) {
   return withFallback(
-    `top:${page}:${filter || ''}`,
+    `top:v2:${page}:${filter || ''}`, // v2: AniList now honours the filter; v1 copies of "airing" were the all-time list
     TTL.list,
-    'AniList', () => anilistTopAnime(page),
+    'AniList', () => anilistTopAnime(page, filter),
     'Jikan', () => jikanGet('/top/anime', { page, filter, sfw: true }),
     PERSIST.list,
   );
