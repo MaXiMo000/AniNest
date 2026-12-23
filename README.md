@@ -165,10 +165,12 @@ The browser only talks to AniNest's own API, and only the backend calls third-pa
   server" in a corner while the API starts, and swaps in live lists in place when they arrive. Pages that need sign-in
   state wait for the server as before.
 - **Title pages for search and sharing**: the same build request writes a page for each of about 80 popular, top-rated,
-  airing and in-season titles (`/anime/<id>`, with structured data, a poster preview and official streaming links),
+  airing and in-season titles (`/anime/<id>/`, with structured data, a poster preview and official streaming links),
   pages with their own previews for the daily puzzle, free episodes and vibe search, and the sitemap. The static host
-  serves these files before its catch-all rewrite to the app, so they open at once and link previews work while the
-  server sleeps; the live page replaces a title page in place once the API answers, and the share button links to it.
+  serves these files before its catch-all rewrite to the app, at their addresses ending in a slash (it finds a folder's
+  page only there), so that is the address their canonical links, the sitemap, share links and the address bar use, and
+  an old link without the slash opens the app, which moves to it. They open at once and link previews work while the
+  server sleeps; the live page replaces a title page in place once the API answers.
 - **Background jobs that survive sleep**: the free plan stops the server after 15 idle minutes, so a scheduled GitHub Action
   calls `POST /api/jobs/run` every three hours to wake it and run whatever is due (chapter checks, the weekly digest,
   reminders, link checks, cache warm-up). A table of last runs keeps the two triggers from overlapping.
